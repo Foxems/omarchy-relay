@@ -12,7 +12,7 @@ for item in "${OMARCHY_PATH:-/usr/share/omarchy}"/shell/*; do
 done
 ln -s "$PWD" "$work/config/plugin"
 cp tests/Bar.qml "$work/config/shell.qml"
-for name in omarchy-monitor-state omarchy-network-status omarchy-network-band omarchy-agent-usage-update omarchy-agent-account-list hyprctl; do ln -s /usr/bin/true "$work/bin/$name"; done
+for name in omarchy-monitor-state omarchy-network-status omarchy-network-band omarchy-agent-usage-update omarchy-agent-account-list omarchy-shell omarchy-bar hyprctl; do ln -s /usr/bin/true "$work/bin/$name"; done
 export PATH="$work/bin:$PATH"
 echo 'output * bg #101010 solid_color' >"$work/sway"
 sway -c "$work/sway" >"$work/log" 2>&1 &

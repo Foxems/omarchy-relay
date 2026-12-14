@@ -121,15 +121,15 @@ Item {
   // layout or cycling the background. Never poll or reload the shell.
   Timer {
     id: verifyMount
-    interval: 220
+    interval: 120
     onTriggered: {
-      if (!host.stock || !host.barWidgetRegistry) return
-      const slots = host.debugBarGeometry()
-      const other = slots.filter(w => w.id !== "foxems.relay" &&
-        !host.keys.some(k => host.uses(k) && w.id === "omarchy." + k))
+      if (!host.stock || !host.barWidgetRegistry)
+        return;
+      const slots = host.debugBarGeometry();
+      const other = slots.filter(w => w.id !== "foxems.relay" && !host.keys.some(k => host.uses(k) && w.id === "omarchy." + k));
       if (other.length && !other.some(w => w.itemWidth > 0 && w.itemVisible)) {
-        console.info("Relay: requesting initial widget registry refresh")
-        Quickshell.execDetached(["omarchy-shell","shell","rescanPlugins"])
+        console.log("Relay: requesting initial widget registry refresh");
+        Quickshell.execDetached(["omarchy-shell", "shell", "rescanPlugins"]);
       }
     }
   }

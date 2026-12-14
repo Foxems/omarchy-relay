@@ -60,6 +60,9 @@ ShellRoot {
   function deviceLabel(d) {
     return d.name;
   }
+  function playerKey(p) {
+    return p.identity;
+  }
   property var activePlayer: ({
       identity: "Spotify",
       trackTitle: "Velvet Signal",
@@ -167,6 +170,8 @@ ShellRoot {
     Rectangle {
       width: page.width + 40
       height: page.height + 40
+      border.color: C.Color.popups.border
+      border.width: 2
       color: C.Color.popups.background
       Dashboard {
         id: page

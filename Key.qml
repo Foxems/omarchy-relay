@@ -6,35 +6,38 @@ import qs.Commons as C
 AbstractButton {
   id: key
   property bool selected: false
-  property bool prominent: false
+  property bool bordered: false
   property bool glyph: false
-  property color ink: C.Color.popups.text
-  property color accent: C.Color.accent
+  property bool leftAlign: false
+  readonly property color ink: C.Color.popups.text
+  readonly property color accent: C.Color.accent
+  readonly property bool hot: hovered || visualFocus
   hoverEnabled: true
-  implicitHeight: Style.space(34)
-  implicitWidth: Math.max(implicitHeight, label.implicitWidth + Style.space(glyph ? 12 : 24))
-  opacity: enabled ? 1 : 0.4
+  implicitHeight: Style.space(30)
+  implicitWidth: Math.max(implicitHeight, label.implicitWidth + Style.space(glyph ? 10 : 18))
+  opacity: enabled ? 1 : .45
   focusPolicy: Qt.StrongFocus
   Keys.onReturnPressed: click()
   background: Rectangle {
-    radius: Style.space(9)
-    color: key.prominent ? key.accent : Qt.alpha(key.selected ? key.accent : key.ink, (key.down ? .23 : key.hovered ? .14 : .065) + (key.selected ? .1 : 0))
-    border.width: key.visualFocus ? 2 : 0
-    border.color: key.ink
+    radius: Style.cornerRadius
+    color: key.selected || key.down ? Qt.alpha(key.accent, .16) : key.hot ? Qt.alpha(key.ink, .09) : "transparent"
+    border.width: key.visualFocus || key.bordered ? 1 : 0
+    border.color: key.hot || key.selected ? key.accent : Qt.alpha(key.ink, .22)
     Behavior on color {
       ColorAnimation {
-        duration: Style.duration(110)
+        duration: Style.duration(100)
+        easing.type: Easing.OutCubic
       }
     }
   }
   contentItem: Ink {
     id: label
     text: key.text
-    px: key.glyph ? 18 : 13
-    mono: key.glyph
-    font.weight: Font.DemiBold
-    color: key.prominent ? C.Color.popups.background : key.selected ? key.accent : key.ink
-    horizontalAlignment: Text.AlignHCenter
+    font.pixelSize: key.glyph ? Style.font.iconLarge : Style.font.body
+    font.bold: key.selected
+    color: key.selected || key.hot ? key.accent : key.ink
+    horizontalAlignment: key.leftAlign ? Text.AlignLeft : Text.AlignHCenter
+    leftPadding: key.leftAlign ? Style.space(8) : 0
   }
   HoverHandler {
     cursorShape: Qt.PointingHandCursor

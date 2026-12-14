@@ -15,8 +15,8 @@ Slider {
     x: slider.leftPadding
     y: (slider.height - height) / 2
     width: slider.availableWidth
-    height: Style.space(6)
-    radius: height / 2
+    height: Style.space(4)
+    radius: Style.cornerRadius
     color: Qt.alpha(C.Color.popups.text, .12)
     Rectangle {
       width: slider.position * parent.width
@@ -28,9 +28,9 @@ Slider {
   handle: Rectangle {
     x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
     y: (slider.height - height) / 2
-    width: Style.space(slider.pressed || slider.visualFocus ? 18 : 14)
-    height: width
-    radius: width / 2
+    width: Style.space(slider.pressed || slider.visualFocus ? 10 : 7)
+    height: Style.space(14)
+    radius: Style.cornerRadius
     color: C.Color.popups.text
   }
 }

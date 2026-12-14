@@ -4,10 +4,8 @@ import qs.Commons as C
 
 Text {
   textFormat: Text.PlainText
-  property int px: 14
-  property bool mono: false
-  font.family: mono ? Style.font.family : "Adwaita Sans"
-  font.pixelSize: Style.space(px)
+  font.family: Style.font.family
+  font.pixelSize: Style.font.body
   color: C.Color.popups.text
   elide: Text.ElideRight
   verticalAlignment: Text.AlignVCenter
