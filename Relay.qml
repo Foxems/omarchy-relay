@@ -76,7 +76,21 @@ Item {
   QtObject {
     id: catalog
     readonly property var widgets: {
-      const result = Object.assign({}, host.barWidgetRegistry?.widgets || {});
+      // The initial shell snapshot can be a Qt map. Look entries up by ID
+      // directly, including entries that aren't enumerable at injection.
+      const source = host.barWidgetRegistry?.widgets || {};
+      const result = {};
+      const layout = host.barConfig.layout || {};
+      for (const section of Object.keys(layout)) {
+        const entries = layout[section];
+        if (!Array.isArray(entries))
+          continue;
+        for (const entry of entries) {
+          const id = entry?.id || entry;
+          if (source[id])
+            result[id] = source[id];
+        }
+      }
       for (const key of host.keys) {
         const name = "omarchy." + key;
         if (host.uses(key))
@@ -99,63 +113,71 @@ Item {
       return widgets[id]?.metadata || null;
     }
   }
-  Stock.Bar {
-    id: stock
-    // Native discovery hands scan ownership between actual panel instances
-    // on different outputs. An overview must never inherit an active scan.
-    function moduleWidgets(pluginId) {
-      const items = [];
-      for (const widget of widgetHosts) {
-        if (!widget || widget.moduleName !== pluginId || !widget.activeItem)
-          continue;
-        const item = widget.activeItem;
-        if (item instanceof Slot) {
-          if (item.backend)
-            items.push(item.backend);
-        } else
-          items.push(item);
+  // The host creates bar plugins asynchronously and injects the registry,
+  // then the layout. Construct the stock widget pool only after both exist.
+  Loader {
+    id: mount
+    active: !!host.shell && !!host.barWidgetRegistry && !!host.barConfig.layout
+    sourceComponent: Stock.Bar {
+      id: surfaceBar
+      // Native discovery hands scan ownership between actual panel instances
+      // on different outputs. An overview must never inherit an active scan.
+      function moduleWidgets(pluginId) {
+        const items = [];
+        for (const widget of widgetHosts) {
+          if (!widget || widget.moduleName !== pluginId || !widget.activeItem)
+            continue;
+          const item = widget.activeItem;
+          if (item instanceof Slot) {
+            if (item.backend)
+              items.push(item.backend);
+          } else
+            items.push(item);
+        }
+        return items;
       }
-      return items;
+      barConfig: host.view
+      barWidgetRegistry: catalog
+      shell: host.shell || null
+      manifest: host.manifest || null
+      pluginRegistry: host.pluginRegistry || null
     }
-    barConfig: host.view
-    barWidgetRegistry: catalog
-    shell: host.shell || null
-    manifest: host.manifest || null
-    pluginRegistry: host.pluginRegistry || null
   }
+  readonly property var stock: mount.item
   // Forward the shell's bar entry points, including focused-output routing.
-  readonly property alias surface: stock
-  readonly property alias activePopout: stock.activePopout
-  readonly property alias barSize: stock.barSize
-  readonly property alias barHidden: stock.barHidden
-  readonly property alias screenBarSizes: stock.screenBarSizes
-  readonly property alias fontFamily: stock.fontFamily
-  readonly property alias position: stock.position
+  readonly property var surface: stock
+  readonly property var activePopout: stock ? stock.activePopout : null
+  readonly property var barSize: stock ? stock.barSize : Style.bar.sizeHorizontal
+  readonly property var barHidden: stock ? stock.barHidden : false
+  readonly property var screenBarSizes: stock ? stock.screenBarSizes : ({})
+  readonly property var fontFamily: stock ? stock.fontFamily : Style.font.family
+  readonly property var position: stock ? stock.position : "top"
   function barSizeFor(name) {
-    return stock.barSizeFor(name);
+    return stock ? stock.barSizeFor(name) : barSize;
   }
   function summonBarWidget(id) {
-    return stock.summonBarWidget(id);
+    return !!stock && stock.summonBarWidget(id);
   }
   function hideBarWidget(id) {
-    return stock.hideBarWidget(id);
+    return !!stock && stock.hideBarWidget(id);
   }
   function isBarWidgetOpen(id) {
-    return stock.isBarWidgetOpen(id);
+    return !!stock && stock.isBarWidgetOpen(id);
   }
   function panelWidgetIdAt(section, index) {
-    return stock.panelWidgetIdAt(section, index);
+    return stock ? stock.panelWidgetIdAt(section, index) : "";
   }
   function drawn() {
-    return stock.drawn();
+    return !!stock && stock.drawn();
   }
   function cycleBackground() {
-    stock.cycleBackground();
+    if (stock)
+      stock.cycleBackground();
   }
   function debugBarGeometry() {
-    return stock.debugBarGeometry();
+    return stock ? stock.debugBarGeometry() : [];
   }
   function widgetSpans() {
-    return stock.widgetSpans();
+    return stock ? stock.widgetSpans() : "";
   }
 }

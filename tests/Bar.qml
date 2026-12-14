@@ -10,7 +10,20 @@ ShellRoot {
     id: original
     Native.Panel {}
   }
+  Component {
+    id: fixture
+    Item {
+      implicitWidth: 24
+      implicitHeight: 24
+    }
+  }
   property var widgets: ({
+      "omarchy.fixture": {
+        component: fixture,
+        metadata: {
+          firstParty: true
+        }
+      },
       "omarchy.network": {
         component: original,
         metadata: {
@@ -31,29 +44,47 @@ ShellRoot {
     cb(next);
     bar.barConfig = next.bar;
   }
-  Relay {
-    id: bar
-    shell: app
-    barWidgetRegistry: app
-    barConfig: ({
-        background: "opaque",
+  readonly property var bar: loader.item
+  Loader {
+    id: loader
+    source: "plugin/Relay.qml"
+    asynchronous: true
+    onLoaded: {
+      item.shell = app;
+      item.barWidgetRegistry = app;
+      item.barConfig = {
+        background: Quickshell.env("LOOK") || "opaque",
         position: "top",
         layout: {
+          left: [
+            {
+              id: "omarchy.fixture"
+            }
+          ],
           right: ["omarchy.bluetooth", "omarchy.agents", "omarchy.monitor", "omarchy.network"].map(id => ({
                 id
               }))
         }
-      })
+      };
+      checks.start();
+    }
   }
   property int step: 0
   Timer {
-    running: true
+    id: checks
     repeat: true
     interval: 420
     onTriggered: {
       const ids = ["foxems.relay", "omarchy.media", "omarchy.network", "omarchy.bluetooth", "omarchy.monitor", "omarchy.agents"];
-      if (app.step === 0)
-        console.log("geometry", JSON.stringify(bar.debugBarGeometry()));
+      if (app.step === 0) {
+        const geometry = bar.debugBarGeometry();
+        console.log("geometry", JSON.stringify(geometry));
+        if (["omarchy.fixture", ...ids].some(id => !geometry.some(w => w.id === id && w.visible))) {
+          console.warn("Missing initial widgets");
+          Qt.quit();
+          return;
+        }
+      }
       if (app.step > 0 && app.step <= ids.length) {
         const last = ids[app.step - 1];
         if (!bar.isBarWidgetOpen(last))
