@@ -206,7 +206,7 @@ Column {
         to: 150
         opacity: stream.audio?.muted ? .4 : 1
         value: (stream.audio?.volume || 0) * 100
-        tone: value > 100 ? page.warning : page.purple
+        tone: Math.round(value) > 100 ? page.warning : page.purple
         onMoved: if (stream.audio) stream.audio.volume = value / 100
       }
     }

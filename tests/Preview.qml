@@ -18,6 +18,9 @@ ShellRoot {
   property var relay: mock
   property var backend: kind === "relay" || kind === "media" ? null : kind === "network" ? ({
       kind: "ethernet",
+      signalStrength: -1,
+      connectedWifiNetwork: {name: "Studio", signalStrength: .73},
+      canShareNetwork: () => false,
       wiredDevice,
       wifiDevice,
       info: {iface: "enp4s0", ip: "192.0.2.15", gateway: "192.0.2.1"},
@@ -135,11 +138,24 @@ ShellRoot {
     }
   ]
   property var wiredDevice: ({
+      connected: mock.dualLink,
       name: "enp4s0"
     })
   property var wifiDevice: ({
+      connected: mock.dualLink,
       name: "wlan0"
     })
+  property bool dualLink: false
+  property bool speedActive: false
+  property Component speedBackend: Item {
+    property bool running: true
+    property string phase: "down"
+    Component.onCompleted: mock.speedActive = true
+    Component.onDestruction: mock.speedActive = false
+  }
+  function hasText(item, text) {
+    return (item.visible && String(item.text || "").includes(text)) || item.children.some(child => hasText(child, text));
+  }
   property var samples: Array.from({
     length: 36
   }, (_, i) => [Math.round(1e6 * (1 + Math.sin(i * .61) * .56) * (1 + (i * 17 % 13))), Math.round(2e5 * (1 + (i * 11 % 16)))])
@@ -257,6 +273,15 @@ ShellRoot {
       interval: 420
       running: true
       onTriggered: {
+        if (mock.idx === 4 && mock.dualLink) {
+          if (mock.speedActive) throw Error("Speed test survived navigation");
+          mock.quick = false;
+          mock.dualLink = false;
+          mock.idx++;
+          mock.quick = true;
+          timer.restart();
+          return;
+        }
         if (mock.idx >= 8 && !page.details) {
           if (!mock.press(page, strings.t(mock.kind + "More")) || !page.details)
             throw Error("Management tab did not switch: " + mock.kind);
@@ -277,6 +302,15 @@ ShellRoot {
         }
         page.parent.grabToImage(result => {
           result.saveToFile(Quickshell.env("SHOTS") + "/" + mock.shot + ".png");
+          if (mock.idx === 4) {
+            mock.dualLink = true;
+            if (!mock.press(page, "Wi-Fi") || !mock.hasText(page, "73%"))
+              throw Error("Secondary Wi-Fi strength missing");
+            if (!mock.press(page, strings.t("speed")) || !mock.speedActive || !mock.press(page, strings.t("networkMore")))
+              throw Error("Network tool controls unavailable");
+            timer.restart();
+            return;
+          }
           if (mock.idx === 7) {
             if (!mock.press(page, "12/12") || !mock.press(page, strings.t("exact")))
               throw Error("Token controls unavailable");

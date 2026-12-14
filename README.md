@@ -19,7 +19,9 @@
 
 ## Install
 
-Relay **1.3.0** targets **Omarchy 4.6.1**. Start with the **built-in Omarchy bar**. Relay uses the installed bar to draw your existing layout and substitutes individual panels in memory. It cannot run alongside another replacement bar.
+Relay **1.3.1** targets **Omarchy 4.6.1**. Start with the **built-in Omarchy bar**. Relay uses the installed bar to draw your existing layout and substitutes individual panels in memory. It cannot run alongside another replacement bar.
+
+**Dependencies:** Omarchy's installed Quickshell panels and CLI helpers, PipeWire for audio, BlueZ for Bluetooth, NetworkManager and `ip` (iproute2) for network controls, and Hyprland for display settings. Music needs an MPRIS player. Only optional extra quotas require Python 3 and provider API keys. No separate daemon or installer runs.
 
 ```sh
 omarchy plugin install https://github.com/Foxems/omarchy-relay.git --enable

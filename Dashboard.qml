@@ -1051,12 +1051,21 @@ FocusScope {
       readonly property bool both: !!api.wifiDevice?.connected && !!api.wiredDevice?.connected
       readonly property bool wifi: both ? alternate : api.kind === "wifi"
       readonly property string iface: api.kind === "disconnected" ? "" : (wifi ? api.wifiDevice?.name : api.wiredDevice?.name) || ""
+      // The native panel reports -1 for Wi-Fi when Ethernet is primary.
+      readonly property int signalPercent: api.signalStrength > 0 ? api.signalStrength : Math.round((api.connectedWifiNetwork?.signalStrength || 0) * 100)
+      readonly property string wifiName: wifi ? api.connectedWifiNetwork?.name || "" : ""
+      onWifiNameChanged: {
+        sharing = false;
+        reveal = false;
+        address = "";
+      }
       property bool reveal: false
       property bool sharing: false
       property bool testing: false
       Connections {
         target: page
         function onDetailsChanged() {
+          net.testing = false;
           net.sharing = false;
           net.reveal = false;
           net.address = "";
@@ -1168,7 +1177,7 @@ FocusScope {
             text: !net.iface ? t("offline") : net.wifi ? (relay.options.hideName ? "Wi-Fi" : api.connectedWifiNetwork?.name || "Wi-Fi") : "Ethernet"
           }
           Detail {
-            text: [net.iface, net.wifi && (api.signalStrength || api.connectedWifiNetwork?.signalStrength) ? num(api.signalStrength || api.connectedWifiNetwork.signalStrength * 100) + "%" : "", api.restricted ? t("limited") : ""].filter(Boolean).join("  ·  ")
+            text: [net.iface, net.wifi && net.signalPercent > 0 ? num(net.signalPercent) + "%" : "", api.restricted ? t("limited") : ""].filter(Boolean).join("  ·  ")
           }
         }
         Key {
