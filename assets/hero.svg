@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="780" viewBox="0 0 1200 390">
+<defs>
+ <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="#211d1f" opacity=".27"/></pattern>
+ <g id="node" fill="#f6e8ca" stroke="#211d1f" stroke-width="7"><circle r="16"/><circle fill="#211d1f" r="4" stroke="none"/></g>
+ <path id="star" d="M-30 0H30M0-30V30M-21-21L21 21M-21 21L21-21" stroke-width="10"/>
+ <g id="fader">
+   <path d="M0 0V139" stroke="#211d1f" stroke-width="14" stroke-linecap="round"/>
+   <path d="M-19 0H-12M-19 23H-12M-19 46H-12M-19 69H-12M-19 92H-12M-19 115H-12M-19 138H-12" stroke="#211d1f" stroke-width="4"/>
+ </g>
+ <g id="cap">
+   <rect x="-24" y="-13" width="48" height="37" rx="9" fill="#211d1f"/>
+   <rect x="-22" y="-17" width="44" height="32" rx="7" stroke="#211d1f" stroke-width="6"/>
+   <path d="M-13 0H13" stroke="#f6e8ca" stroke-width="5"/>
+ </g>
+</defs>
+<rect width="1200" height="390" fill="#f6e8ca"/>
+<circle cx="1065" cy="93" r="277" fill="#ee5234"/><circle cx="1065" cy="93" r="277" fill="url(#dots)"/>
+<g fill="none" stroke-width="24">
+ <path d="M0 312H1200" stroke="#211d1f"/>
+ <path d="M0 346H1200" stroke="#ee5234"/>
+ <path d="M0 380H1200" stroke="#317b74"/>
+</g>
+<use href="#node" x="125" y="312"/><use href="#node" x="482" y="346"/><use href="#node" x="645" y="312"/>
+<g fill="#211d1f">
+ <g font-family="JetBrainsMono NF, monospace" font-size="23" font-weight="bold" letter-spacing="2">
+  <text x="48" y="66">FOXEMS / OMARCHY PLUGINS</text><text x="560" y="66">Nº 04</text>
+  <text x="48" y="272" font-size="21">FIVE PANELS / ONE CONTROL DESK</text>
+ </g>
+ <path d="M48 87H646" stroke="#211d1f" stroke-width="2"/>
+ <text x="35" y="212" font-family="Adwaita Sans" font-size="150" font-weight="900" letter-spacing="-6">Relay</text>
+</g>
+<use href="#star" x="720" y="56" stroke="#211d1f"/><use href="#star" transform="translate(1145 54) scale(.8)" stroke="#f6e8ca"/>
+<g transform="translate(718 81) rotate(-8 185 128)">
+ <rect x="22" y="24" width="392" height="264" rx="33" fill="#211d1f"/>
+ <rect width="392" height="264" rx="30" fill="#f6e8ca" stroke="#211d1f" stroke-width="12"/>
+ <rect x="20" y="19" width="352" height="44" rx="12" fill="#211d1f"/>
+ <g fill="#ee5234"><circle cx="56" cy="41" r="10"/><circle cx="126" cy="41" r="10"/><circle cx="266" cy="41" r="10"/></g>
+ <g fill="#50afa0"><circle cx="196" cy="41" r="10"/><circle cx="336" cy="41" r="10"/></g>
+ <g transform="translate(56 93)">
+  <use href="#fader"/><use href="#fader" x="70"/><use href="#fader" x="140"/><use href="#fader" x="210"/><use href="#fader" x="280"/>
+  <use href="#cap" y="85" fill="#ee5234"/><use href="#cap" x="70" y="24" fill="#ee5234"/>
+  <use href="#cap" x="140" y="111" fill="#317b74"/><use href="#cap" x="210" y="53" fill="#ee5234"/><use href="#cap" x="280" y="14" fill="#317b74"/>
+ </g>
+</g>
+</svg>

@@ -1,0 +1,199 @@
+import QtQuick
+import Quickshell
+import qs.Commons as C
+import "plugin"
+
+ShellRoot {
+  id: mock
+  property var keys: ["bluetooth", "media", "network", "monitor", "agents"]
+  property var icons: ["󰂯", "󰎆", "󰖩", "󰍹", "󱚣", "󰒓"]
+  property var options: ({})
+  function uses(k) {
+    return k !== "monitor";
+  }
+  function present(k) {
+    return true;
+  }
+  property var relay: mock
+  property var backend: kind === "relay" || kind === "media" ? null : kind === "network" ? ({
+      kind: "ethernet",
+      wiredDevice,
+      wifiDevice
+    }) : mock
+  property var media: mock
+  property bool quick: true
+  property int idx: 0
+  property string kind: ["relay", ...keys][idx]
+  property var adapter: ({
+      enabled: true
+    })
+  property var connectedDevices: [
+    {
+      name: "Studio Headphones",
+      icon: "audio",
+      trusted: true,
+      batteryAvailable: true,
+      battery: .76
+    },
+    {
+      name: "MX Master 3S",
+      icon: "mouse",
+      trusted: true,
+      batteryAvailable: true,
+      battery: .36
+    }
+  ]
+  property var knownDevices: [
+    {
+      name: "Living room speaker"
+    },
+    {
+      name: "Keychron K3"
+    }
+  ]
+  function bluetoothAudioSink(d) {
+    return d.icon === "audio" ? {} : null;
+  }
+  function pendingAction(a) {
+    return false;
+  }
+  function deviceLabel(d) {
+    return d.name;
+  }
+  property var activePlayer: ({
+      identity: "Spotify",
+      trackTitle: "Velvet Signal",
+      trackArtist: "Paper Planets",
+      trackAlbum: "Night Shift",
+      length: 274,
+      position: 107,
+      volume: .61,
+      canSeek: true,
+      canTogglePlaying: true,
+      canGoNext: true,
+      canGoPrevious: true,
+      positionSupported: true,
+      lengthSupported: true,
+      volumeSupported: true,
+      shuffleSupported: true,
+      shuffle: true,
+      loopSupported: true,
+      loopState: 0,
+      canRaise: true,
+      canPause: true
+    })
+  property var sourcePlayers: [activePlayer,
+    {
+      identity: "Firefox",
+      trackTitle: "Late Night Radio"
+    }
+  ]
+  property var wiredDevice: ({
+      name: "enp4s0"
+    })
+  property var wifiDevice: ({
+      name: "wlan0"
+    })
+  property var samples: Array.from({
+    length: 36
+  }, (_, i) => [Math.round(1e6 * (1 + Math.sin(i * .61) * .56) * (1 + (i * 17 % 13))), Math.round(2e5 * (1 + (i * 11 % 16)))])
+  property double rx: 23948270010
+  property double tx: 3516812440
+  property var segments: [
+    {
+      name: "DP-1",
+      title: "Studio Display",
+      current: "3840x2160",
+      refreshRate: 144,
+      scales: ["1", "1.25", "1.6", "2"],
+      scaleIndex: 1,
+      refreshes: [
+        {
+          rate: "60"
+        },
+        {
+          rate: "120"
+        },
+        {
+          rate: "144"
+        }
+      ]
+    },
+    {
+      name: "eDP-1",
+      title: "Laptop",
+      current: "1920x1080",
+      refreshRate: 60
+    }
+  ]
+  property var current: segments[0]
+  property string selectedName: ""
+  property int currentBrightness: 70
+  property bool actionBusy: false
+  property bool mirrorAvailable: true
+  function displayedTextPx() {
+    return 12;
+  }
+  function refresh() {
+  }
+  function w(label, p, h) {
+    return {
+      title: label,
+      percent: p,
+      resetsAt: new Date(Date.now() + h * 3600000).toISOString()
+    };
+  }
+  property var providers: [
+    {
+      providerName: "Codex",
+      tierLabel: "Pro",
+      limits: [w("Session", .27, 3.2), w("Weekly", .61, 64)]
+    },
+    {
+      providerName: "Factory",
+      limits: [w("Standard · 5h", .48, 1.5), w("Standard · 7d", .92, 36)]
+    },
+    {
+      providerName: "Claude",
+      tierLabel: "Max",
+      limits: [w("Weekly", .14, 91)]
+    }
+  ]
+  FloatingWindow {
+    visible: true
+    implicitWidth: page.width + 40
+    implicitHeight: page.height + 40
+    color: C.Color.popups.background
+    Rectangle {
+      width: page.width + 40
+      height: page.height + 40
+      color: C.Color.popups.background
+      Dashboard {
+        id: page
+        host: mock
+        width: C.Style.space(414)
+        height: implicitHeight
+        x: 20
+        y: 20
+      }
+    }
+    Timer {
+      id: timer
+      interval: 420
+      running: true
+      onTriggered: {
+        page.parent.grabToImage(result => {
+          result.saveToFile(Quickshell.env("SHOTS") + "/" + mock.kind + ".png");
+          if (mock.idx === 5)
+            Qt.quit();
+          else {
+            mock.quick = false;
+            mock.idx++;
+            mock.quick = true;
+            timer.restart();
+          }
+        });
+      }
+    }
+  }
+}
