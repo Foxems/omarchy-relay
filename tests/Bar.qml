@@ -68,7 +68,7 @@ ShellRoot {
               id: "omarchy.fixture"
             }
           ],
-          right: ["omarchy.bluetooth", "omarchy.agents", "omarchy.monitor", "omarchy.network"].map(id => ({
+          right: ["omarchy.bluetooth", "omarchy.agents", "omarchy.monitor", "omarchy.network", "omarchy.audio"].map(id => ({
                 id
               }))
         }
@@ -82,7 +82,7 @@ ShellRoot {
     repeat: true
     interval: 420
     onTriggered: {
-      const ids = ["foxems.relay", "omarchy.media", "omarchy.network", "omarchy.bluetooth", "omarchy.monitor", "omarchy.agents"];
+      const ids = ["foxems.relay", "omarchy.media", "omarchy.network", "omarchy.bluetooth", "omarchy.monitor", "omarchy.agents", "omarchy.audio"];
       if (app.step === 0) {
         const geometry = bar.debugBarGeometry();
         console.log("geometry", JSON.stringify(geometry));
@@ -96,6 +96,15 @@ ShellRoot {
         const last = ids[app.step - 1];
         if (!bar.isBarWidgetOpen(last))
           console.warn("Not open:", last);
+        const slot = bar.surface.findPanelWidget(last);
+        if (slot.backend && !slot.dashboard?.details && !app.checking) {
+          app.checking = true;
+          slot.dashboard.details = true;
+          return;
+        }
+        if (slot.backend && (!slot.dashboard?.details || slot.backend.opened || !slot.quick))
+          console.warn("Escaped Relay:", last);
+        app.checking = false;
         bar.hideBarWidget(last);
       }
       if (app.step < ids.length) {
@@ -111,28 +120,19 @@ ShellRoot {
         if (!target.quick)
           console.warn("Wrong popup", id);
       }
-      if (app.step === 6)
+      if (app.step === 7)
         bar.save("network", false);
-      if (app.step === 7) {
+      if (app.step === 8) {
         if (bar.uses("network") || bar.surface.findPanelWidget("omarchy.network") instanceof Slot)
           console.warn("toggle failed");
         bar.save("all", true);
       }
-      if (app.step === 8) {
-        const target = bar.surface.findPanelWidget("omarchy.network");
-        target.open();
-        target.advanced();
-      }
       if (app.step === 9) {
-        const target = bar.surface.findPanelWidget("omarchy.network");
-        if (!target.backend.opened || target.quick)
-          console.warn("Advanced failed");
-        target.close();
-
         console.log("final", JSON.stringify(bar.debugBarGeometry()));
         Qt.quit();
       }
       app.step++;
     }
   }
+  property bool checking: false
 }

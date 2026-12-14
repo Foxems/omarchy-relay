@@ -26,7 +26,14 @@ FocusScope {
   readonly property color warning: light ? "#79600f" : "#e5bc5e"
   readonly property color blue: light ? "#255dac" : "#75aaff"
   readonly property color purple: light ? "#7644ad" : "#bd9bf3"
-  implicitHeight: header.implicitHeight + 2 * s(10) + 1 + view.implicitHeight
+  property bool details: false
+  readonly property bool separate: details && (kind === "network" || kind === "agents")
+  implicitHeight: header.implicitHeight + 2 * s(10) + 1 + scroll.contentHeight
+  onDetailsChanged: {
+    scroll.contentY = 0;
+    page.forceActiveFocus();
+  }
+  onLiveChanged: if (!live) details = false
   C.Translations {
     id: strings
     directory: Qt.resolvedUrl("i18n")
@@ -53,7 +60,10 @@ FocusScope {
     }
     return num(n, n < 10 && i ? 1 : 0) + " " + ["B", "KiB", "MiB", "GiB", "TiB"][i];
   }
-  Keys.onEscapePressed: host.close()
+  Keys.onEscapePressed: {
+    if (details) details = false;
+    else host.close();
+  }
   Connections {
     target: page.Window.window
     function onActiveFocusItemChanged() {
@@ -84,6 +94,9 @@ FocusScope {
   component Heading: Ink {
     color: page.dim
     font.bold: true
+    font.pixelSize: Style.font.bodySmall
+    font.capitalization: Font.AllUppercase
+    font.letterSpacing: s(1)
     height: page.s(20)
   }
   component Group: Column {
@@ -145,6 +158,26 @@ FocusScope {
     width: parent.width
     spacing: page.s(6)
   }
+  component Stats: Line {
+    property var labels
+    property var values
+    Repeater {
+      model: parent.labels
+      Column {
+        required property int index
+        required property string modelData
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1
+        Heading { text: modelData; width: parent.width }
+        Ink {
+          text: parent.parent.values[index]
+          width: parent.width
+          font.pixelSize: Style.font.title
+          font.bold: true
+        }
+      }
+    }
+  }
   Column {
     id: body
     width: parent.width
@@ -158,7 +191,7 @@ FocusScope {
       }
       Symbol {
         visible: kind !== "relay"
-        symbol: relay.icons[relay.keys.indexOf(kind)] || ""
+        symbol: kind === "network" && api?.kind === "ethernet" ? "󰈀" : relay.icons[relay.keys.indexOf(kind)] || ""
       }
       Title {
         text: t(kind)
@@ -166,8 +199,16 @@ FocusScope {
       }
       Key {
         visible: !!api
-        text: t(kind + "More") + "  󰅂"
-        onClicked: host.advanced()
+        text: t(kind === "audio" ? "mixer" : "overview")
+        selected: !page.details
+        onClicked: page.details = false
+      }
+      Key {
+        visible: !!api
+        objectName: "detailsTab"
+        text: t(kind + "More")
+        selected: page.details
+        onClicked: page.details = true
       }
       Key {
         text: "󰅖"
@@ -181,8 +222,7 @@ FocusScope {
       id: scroll
       width: parent.width
       height: Math.max(0, page.height - y)
-      implicitHeight: view.implicitHeight
-      contentHeight: view.implicitHeight
+      contentHeight: page.separate ? manager.implicitHeight : view.implicitHeight
       clip: true
       boundsBehavior: Flickable.StopAtBounds
       ScrollBar.vertical: ScrollBar {
@@ -190,10 +230,12 @@ FocusScope {
       }
       Loader {
         id: view
+        visible: !page.separate
         width: parent.width
         active: page.live
         sourceComponent: ({
             relay: options,
+            audio: mixer,
             media: music,
             agents: agents,
             bluetooth: radio,
@@ -202,15 +244,34 @@ FocusScope {
           })[kind] || null
         onLoaded: scroll.contentY = 0
       }
+      Loader {
+        id: manager
+        width: parent.width
+        active: page.live && page.separate
+        sourceComponent: kind === "network" ? connectionsPage : accountsPage
+      }
     }
   }
   Component {
+    id: accountsPage
+    Accounts { dashboard: page }
+  }
+  Component {
+    id: connectionsPage
+    ConnectionsPage { dashboard: page }
+  }
+  Component {
+    id: mixer
+    Mixer { page: pageRoot }
+  }
+  readonly property var pageRoot: page
+  Component {
     id: options
     Column {
-      spacing: s(6)
+      spacing: s(9)
       Line {
         Heading {
-          text: t("panels")
+          text: t("panels") + "  " + num(relay.keys.filter(k => relay.uses(k)).length) + "/" + num(relay.keys.length)
           Layout.fillWidth: true
         }
         Key {
@@ -234,16 +295,12 @@ FocusScope {
             symbol: relay.icons[index]
             tone: useRelay ? page.accent : page.dim
           }
-          Ink {
+          Column {
             Layout.fillWidth: true
-            text: t(modelData)
-          }
-          Ink {
-            visible: modelData !== "media" && !relay.present(modelData)
-            text: t("missing")
-            color: page.dim
-            Layout.maximumWidth: parent.width * .36
-            font.pixelSize: Style.font.bodySmall
+            Ink { width: parent.width; text: t(modelData); font.bold: true }
+            Detail {
+              text: modelData !== "media" && !relay.present(modelData) ? t("missing") : t(modelData + "Hint")
+            }
           }
           Key {
             selected: !parent.useRelay
@@ -258,24 +315,25 @@ FocusScope {
         }
       }
       PanelSeparator {}
+      Heading { text: t("preferences") }
       Repeater {
-        model: ["hideName", "autoQuota"]
+        model: ["appIcons", "bits", "hideName", "exact", "autoQuota"]
         Line {
           required property string modelData
+          required property int index
+          readonly property bool activeOption: relay.options[modelData] ?? (modelData === "appIcons")
+          Symbol { symbol: relay.icons[[1,3,3,5,5][index]]; tone: page.dim }
           Ink {
             Layout.fillWidth: true
             text: t(modelData)
             wrapMode: Text.Wrap
           }
           Key {
-            selected: !relay.options[modelData]
-            text: t("off")
-            onClicked: relay.save(modelData, false)
-          }
-          Key {
-            selected: !!relay.options[modelData]
-            text: t("on")
-            onClicked: relay.save(modelData, true)
+            selected: parent.activeOption
+            bordered: true
+            Layout.minimumWidth: s(78)
+            text: (selected ? "󰔡  " : "󰔢  ") + t(selected ? "on" : "off")
+            onClicked: relay.save(modelData, !selected)
           }
         }
       }
@@ -292,15 +350,96 @@ FocusScope {
       spacing: s(9)
       readonly property bool powered: !!api.adapter?.enabled
       property bool saved: true
+      property string removing: ""
+      component Forget: Key {
+        required property var device
+        visible: page.details
+        readonly property bool confirming: !!device?.address && radioPane.removing === device.address
+        text: t(confirming ? "confirm" : "forget")
+        selected: confirming
+        enabled: !!device?.address && !api.pendingAction(device.address)
+        onClicked: {
+          if (!confirming) {
+            radioPane.removing = device.address;
+            clearConfirmation.restart();
+          } else {
+            radioPane.removing = "";
+            api.forgetDevice(device);
+          }
+        }
+      }
+      Timer { id: clearConfirmation; interval: 4000; onTriggered: radioPane.removing = "" }
+      Connections {
+        target: page
+        function onDetailsChanged() {
+          radioPane.removing = "";
+          if (page.details) radioPane.saved = true;
+        }
+      }
+      property bool ownsScan: false
+      function finishScan() {
+        // Let the native cleanup handle a delayed BlueZ acknowledgement.
+        if (ownsScan && api)
+          api.owesDiscoveryStop = true;
+        ownsScan = false;
+        scan.stop();
+      }
+      Component.onDestruction: finishScan()
+      onPoweredChanged: if (!powered && scan.running) finishScan()
+      Timer { id: scan; interval: 30000; onTriggered: radioPane.finishScan() }
       Line {
+        Symbol { symbol: "󰂱"; tone: radioPane.powered ? page.good : page.dim }
         Title {
           text: !api.adapter ? t("noAdapter") : radioPane.powered ? t("connected").arg(num(api.connectedDevices.length)) : t("off")
+        }
+        Key {
+          visible: radioPane.powered
+          selected: scan.running
+          bordered: true
+          text: t(scan.running ? "stop" : "scan")
+          onClicked: {
+            if (scan.running) {
+              radioPane.finishScan();
+              return;
+            }
+            radioPane.ownsScan = !api.adapter.discovering || !!api.owesDiscoveryStop;
+            api.owesDiscoveryStop = false;
+            if (!api.adapter.discovering)
+              api.adapter.discovering = true;
+            scan.start();
+          }
         }
         Key {
           enabled: !!api.adapter
           text: t(radioPane.powered ? "turnOff" : "turnOn")
           onClicked: api.toggleBluetooth()
         }
+      }
+      Group {
+        visible: scan.running
+        Heading { text: t("nearby") }
+        Detail {
+          text: t("pairHint")
+          wrapMode: Text.Wrap
+        }
+        Repeater {
+          model: scan.running ? api.discoveredDevices : []
+          Line {
+            required property var modelData
+            Column {
+              Layout.fillWidth: true
+              Ink { width: parent.width; text: api.deviceLabel(modelData); font.bold: true }
+              Detail { text: modelData.address || "" }
+            }
+            Key {
+              bordered: true
+              text: enabled ? t("pair") : t("pairing")
+              enabled: !api.pendingAction(modelData.address) && !modelData.pairing
+              onClicked: api.connectDevice(modelData)
+            }
+          }
+        }
+        PanelSeparator {}
       }
       Repeater {
         model: radioPane.powered ? api.connectedDevices : []
@@ -317,7 +456,7 @@ FocusScope {
             }
             Ink {
               visible: dev.batteryAvailable
-              text: pct(dev.battery)
+              text: "󰁹  " + pct(dev.battery)
               color: dev.battery < .2 ? page.warning : page.good
             }
           }
@@ -328,13 +467,13 @@ FocusScope {
           }
           Line {
             Ink {
-              text: t(dev.trusted ? "trusted" : "paired")
+              text: page.details ? dev.address || "—" : t(dev.trusted ? "trusted" : "paired")
               color: page.dim
               Layout.fillWidth: true
               font.pixelSize: Style.font.body
             }
             Key {
-              visible: !!sink
+              visible: !!sink && !page.details
               text: t("output")
               onClicked: api.setDefaultAudioSink(sink)
             }
@@ -343,6 +482,7 @@ FocusScope {
               text: enabled ? t("disconnect") : "…"
               onClicked: api.disconnectDevice(dev)
             }
+            Forget { device: dev }
           }
         }
       }
@@ -369,20 +509,22 @@ FocusScope {
             color: page.dim
             font.pixelSize: Style.font.title
           }
-          Ink {
-            text: api.deviceLabel(modelData)
+          Column {
             Layout.fillWidth: true
+            Ink { width: parent.width; text: api.deviceLabel(modelData) }
+            Detail { visible: page.details; text: modelData.address || "—" }
           }
           Key {
             enabled: !api.pendingAction(modelData.address)
             text: enabled ? t("connect") : "…"
             onClicked: api.connectDevice(modelData)
           }
+          Forget { device: modelData }
         }
       }
       Detail {
         visible: radioPane.powered && !api.connectedDevices.length && !api.knownDevices.length
-        text: t("pairHint")
+        text: t("scanHint")
         wrapMode: Text.Wrap
       }
     }
@@ -406,16 +548,48 @@ FocusScope {
       }
       Group {
         Line {
-          Symbol {
-            symbol: player.p?.isPlaying ? "󰋋" : "󰎆"
-            font.pixelSize: Style.font.display
-            Layout.preferredWidth: s(34)
+          Rectangle {
+            Layout.preferredWidth: s(76)
+            Layout.preferredHeight: s(76)
+            color: Qt.alpha(page.accent, .1)
+            radius: Style.cornerRadius
+            Repeater {
+              model: 4
+              Rectangle {
+                required property int index
+                anchors.centerIn: parent
+                width: s(66 - index * 8)
+                height: width
+                radius: width / 2
+                color: index === 3 ? page.accent : C.Color.popups.background
+                border.color: Qt.alpha(page.ink, .22)
+              }
+            }
+            Rectangle {
+              anchors.centerIn: parent
+              width: s(8)
+              height: width
+              radius: width / 2
+              color: C.Color.popups.background
+            }
+            AppIcon {
+              anchors.centerIn: parent
+              candidates: [player.p?.desktopEntry, player.p?.identity]
+              fallback: ""
+            }
+            Ink {
+              anchors.centerIn: parent
+              visible: !player.p
+              text: "󰎆"
+              color: C.Color.popups.background
+            }
           }
           Column {
             Layout.fillWidth: true
             spacing: s(3)
             Heading {
-              text: player.p?.identity || "MPRIS"
+              text: player.p ? player.p.identity + "  ·  " + t(player.p.isPlaying ? "playing" : "paused") : "MPRIS"
+              color: player.p?.isPlaying ? page.good : page.dim
               width: parent.width
             }
             Ink {
@@ -425,7 +599,7 @@ FocusScope {
               font.pixelSize: Style.font.heading
             }
             Detail {
-              text: player.p ? [player.p.trackArtist, player.p.trackAlbum].filter(Boolean).join("  ·  ") : t("startPlayer")
+              text: player.p ? [player.p.trackArtist, player.p.trackAlbum === player.p.trackTitle ? "" : player.p.trackAlbum].filter(Boolean).join("  ·  ") : t("startPlayer")
             }
           }
         }
@@ -435,6 +609,7 @@ FocusScope {
           width: parent.width
           to: player.p?.length || 0
           enabled: !!player.p?.canSeek
+          tone: page.accent
           value: player.p?.position || 0
           onPressedChanged: if (!pressed && player.p?.canSeek)
             player.p.position = value
@@ -449,7 +624,7 @@ FocusScope {
             Layout.fillWidth: true
           }
           Ink {
-            text: player.time(seek.to)
+            text: "−" + player.time(seek.to - seek.value) + "  /  " + player.time(seek.to)
             font.pixelSize: Style.font.bodySmall
             color: page.dim
           }
@@ -476,7 +651,8 @@ FocusScope {
           text: player.p?.isPlaying ? "󰏤" : "󰐊"
           Accessible.name: t("play")
           selected: true
-          implicitHeight: s(32)
+          implicitHeight: s(38)
+          bordered: true
           enabled: !!player.p?.canTogglePlaying
           onClicked: player.p.togglePlaying()
         }
@@ -497,12 +673,23 @@ FocusScope {
       }
       Line {
         visible: !!player.p?.volumeSupported
-        Ink {
-          text: "󰕾"
-          font.pixelSize: Style.font.iconLarge
+        Key {
+          property real previous: .5
+          glyph: true
+          text: player.p?.volume ? "󰕾" : "󰖁"
+          Accessible.name: t(player.p?.volume ? "mute" : "unmute")
+          onClicked: {
+            if (player.p.volume) {
+              previous = player.p.volume;
+              player.p.volume = 0;
+            } else {
+              player.p.volume = previous;
+            }
+          }
         }
         Rail {
           Layout.fillWidth: true
+          tone: page.blue
           value: (player.p?.volume || 0) * 100
           onMoved: player.p.volume = value / 100
         }
@@ -543,7 +730,7 @@ FocusScope {
           onTriggered: nap.now = Date.now()
         }
         Ink {
-          text: t("sleep")
+          text: "󰒲  " + (relay.pauseAt ? relay.sleepyPlayer?.identity || t("sleep") : t("sleep"))
           Layout.fillWidth: true
           font.pixelSize: Style.font.body
           color: page.dim
@@ -567,10 +754,10 @@ FocusScope {
         }
       }
       PanelSeparator {
-        visible: sources.count > 0
+        visible: sources.count > 1
       }
       Heading {
-        visible: sources.count > 0
+        visible: sources.count > 1
         text: t("sources")
       }
       Repeater {
@@ -578,6 +765,7 @@ FocusScope {
         model: player.service?.sourcePlayers || []
         Key {
           required property var modelData
+          visible: sources.count > 1
           leftAlign: true
           selected: !!player.p && player.service.playerKey(player.p) === player.service.playerKey(modelData)
           width: parent.width
@@ -593,6 +781,8 @@ FocusScope {
       id: screenPane
       spacing: s(9)
       readonly property var current: api.current
+      readonly property var hardware: api.displays.find(d => d.name === current?.name)
+      readonly property var logical: api.shownRects.find(d => d.name === current?.name)
       Component.onCompleted: {
         api.selectedName = "";
         api.refresh();
@@ -602,6 +792,32 @@ FocusScope {
         repeat: true
         running: true
         onTriggered: api.refresh()
+      }
+      Item {
+        id: map
+        width: parent.width
+        height: s(page.details ? 144 : 80)
+        visible: api.shownRects.length > (page.details ? 0 : 1)
+        readonly property var rects: api.shownRects
+        readonly property real leftEdge: Math.min(0, ...rects.map(r => r.x))
+        readonly property real topEdge: Math.min(0, ...rects.map(r => r.y))
+        readonly property real span: Math.max(1, ...rects.map(r => r.x + r.w)) - leftEdge
+        readonly property real depth: Math.max(1, ...rects.map(r => r.y + r.h)) - topEdge
+        readonly property real zoom: Math.min(width / span, height / depth)
+        Repeater {
+          model: map.rects
+          Key {
+            required property var modelData
+            x: (map.width - map.span * map.zoom) / 2 + (modelData.x - map.leftEdge) * map.zoom
+            y: (map.height - map.depth * map.zoom) / 2 + (modelData.y - map.topEdge) * map.zoom
+            width: Math.max(1, modelData.w * map.zoom - s(3))
+            height: Math.max(1, modelData.h * map.zoom - s(3))
+            selected: screenPane.current?.name === modelData.name
+            bordered: true
+            text: num(api.segments.findIndex(d => d.name === modelData.name) + 1) + (width > s(84) ? "  " + modelData.name : "")
+            onClicked: api.selectDisplay(modelData.name)
+          }
+        }
       }
       Repeater {
         model: api.segments
@@ -630,12 +846,12 @@ FocusScope {
               Layout.fillWidth: true
               Ink {
                 width: parent.width
-                text: modelData.title
+                text: modelData.title + (modelData.focused ? "  ·  " + t("focused") : "")
                 font.bold: true
                 font.pixelSize: Style.font.subtitle
               }
               Detail {
-                text: modelData.name + "  ·  " + modelData.current + "  ·  " + num(modelData.refreshRate) + " Hz"
+                text: modelData.name + "  ·  " + modelData.specs
                 font.pixelSize: Style.font.bodySmall
               }
             }
@@ -654,8 +870,64 @@ FocusScope {
       PanelSeparator {
         visible: !!screenPane.current
       }
+      Stats {
+        visible: !!screenPane.logical
+        labels: [t("desktop"), t("position"), t("diagonal")]
+        values: {
+          const r = screenPane.logical, d = screenPane.hardware;
+          return [r ? r.w + "×" + r.h : "—", r ? r.x + ", " + r.y : "—",
+            d?.physicalWidth && d.physicalHeight ? num(Math.hypot(d.physicalWidth, d.physicalHeight) / 25.4, 1) + "″" : "—"];
+        }
+      }
       Group {
-        visible: api.currentBrightness >= 0
+        visible: page.details && !!screenPane.current
+        Heading {
+          text: t("place").arg(screenPane.current?.name || "")
+          visible: !!api.layoutMovable
+        }
+        Line {
+          visible: !!api.layoutMovable
+          Repeater {
+            model: ["leftSide", "above", "below", "rightSide"]
+            Key {
+              required property string modelData
+              required property int index
+              Layout.fillWidth: true
+              bordered: true
+              enabled: !api.actionBusy
+              text: ["←", "↑", "↓", "→"][index] + " " + t(modelData)
+              onClicked: api.placeShown(["left", "above", "below", "right"][index])
+            }
+          }
+        }
+        Heading { text: t("rotation") }
+        Line {
+          Repeater {
+            model: 4
+            Key {
+              required property int index
+              Layout.fillWidth: true
+              text: num(index * 90) + "°"
+              selected: Number(screenPane.hardware?.transform || 0) % 4 === index
+              bordered: true
+              enabled: !api.actionBusy && !!screenPane.current
+              onClicked: if (!selected) api.setRotation(screenPane.current.name, index * 90)
+            }
+          }
+        }
+        Pair {
+          visible: !!screenPane.hardware?.make
+          label: t("maker")
+          value: screenPane.hardware?.make || ""
+        }
+        Pair {
+          visible: !!screenPane.hardware?.physicalWidth && !!screenPane.hardware?.physicalHeight
+          label: t("size")
+          value: (screenPane.hardware?.physicalWidth || 0) + " × " + (screenPane.hardware?.physicalHeight || 0) + " mm"
+        }
+      }
+      Group {
+        visible: !page.details && api.currentBrightness >= 0
         Line {
           Title {
             text: t("brightness")
@@ -667,6 +939,7 @@ FocusScope {
         }
         Rail {
           id: brightness
+          tone: page.warning
           width: parent.width
           from: 1
           value: api.currentBrightness
@@ -687,13 +960,31 @@ FocusScope {
         }
       }
       Heading {
+        visible: !page.details && resolutions.count > 0
+        text: t("resolution")
+      }
+      Choices {
+        Repeater {
+          id: resolutions
+          model: page.details ? [] : screenPane.current?.resolutions || []
+          Key {
+            required property string modelData
+            text: modelData
+            selected: screenPane.current?.current === modelData
+            bordered: true
+            enabled: !api.actionBusy
+            onClicked: if (!selected) api.setResolution(screenPane.current.name, modelData)
+          }
+        }
+      }
+      Heading {
         visible: scales.count > 0
         text: t("scale")
       }
       Choices {
         Repeater {
           id: scales
-          model: screenPane.current?.scales || []
+          model: page.details ? [] : screenPane.current?.scales || []
           Key {
             required property var modelData
             required property int index
@@ -711,7 +1002,7 @@ FocusScope {
       Choices {
         Repeater {
           id: rates
-          model: screenPane.current?.refreshes || []
+          model: page.details ? [] : screenPane.current?.refreshes || []
           Key {
             required property var modelData
             text: num(modelData.rate) + " Hz"
@@ -722,8 +1013,13 @@ FocusScope {
         }
       }
       Line {
+        visible: !page.details
+        PanelSeparator { Layout.fillWidth: true }
+      }
+      Line {
+        visible: !page.details
         Title {
-          text: t("textSize")
+          text: t("textSize") + "  ·  " + t("global")
         }
         Key {
           text: "−"
@@ -738,7 +1034,7 @@ FocusScope {
         }
       }
       Key {
-        visible: !!api.mirrorAvailable
+        visible: page.details && !!api.mirrorAvailable
         width: parent.width
         bordered: true
         text: t(api.mirrorEnabled ? "extend" : "mirror")
@@ -756,13 +1052,31 @@ FocusScope {
       readonly property bool wifi: both ? alternate : api.kind === "wifi"
       readonly property string iface: api.kind === "disconnected" ? "" : (wifi ? api.wifiDevice?.name : api.wiredDevice?.name) || ""
       property bool reveal: false
+      property bool sharing: false
+      property bool testing: false
+      Connections {
+        target: page
+        function onDetailsChanged() {
+          net.sharing = false;
+          net.reveal = false;
+          net.address = "";
+        }
+      }
       property string address: ""
       property var series: host.samples || []
       property var previous: null
       property real rx: host.rx || 0
       property real tx: host.tx || 0
       readonly property var last: series[series.length - 1] || [0, 0]
-      readonly property real peak: series.reduce((m, p) => Math.max(m, p[0], p[1]), 1)
+      property bool bits: !!relay.options.bits
+      property real startRx: host.samples ? rx - 124000000 : 0
+      property real startTx: host.samples ? tx - 18500000 : 0
+      function peak(channel) {
+        return series.reduce((m, p) => Math.max(m, p[channel]), 0);
+      }
+      function rate(n) {
+        return !series.length ? "—" : bits ? num(n * 8 / 1e6, 2) + " Mbps" : bytes(n) + "/s";
+      }
       function mean(channel) {
         return series.reduce((sum, p) => sum + p[channel], 0) / Math.max(1, series.length);
       }
@@ -774,7 +1088,11 @@ FocusScope {
         rx = Number(data[0]);
         tx = Number(data[8]);
         const now = Date.now();
-        if (previous && now > previous.time && rx >= previous.rx && tx >= previous.tx) {
+        if (!previous || rx < previous.rx || tx < previous.tx) {
+          startRx = rx;
+          startTx = tx;
+          series = [];
+        } else if (now > previous.time) {
           const dt = (now - previous.time) / 1000;
           series = series.concat([[(rx - previous.rx) / dt, (tx - previous.tx) / dt]]).slice(-36);
         }
@@ -786,9 +1104,12 @@ FocusScope {
       }
       onIfaceChanged: {
         previous = null;
+        sharing = false;
+        testing = false;
         reveal = false;
         address = "";
         if (!host.samples) {
+          startRx = startTx = 0;
           series = [];
           rx = tx = 0;
         }
@@ -847,8 +1168,14 @@ FocusScope {
             text: !net.iface ? t("offline") : net.wifi ? (relay.options.hideName ? "Wi-Fi" : api.connectedWifiNetwork?.name || "Wi-Fi") : "Ethernet"
           }
           Detail {
-            text: [net.iface, net.wifi && api.signalStrength > 0 ? num(api.signalStrength) + "%" : "", api.restricted ? t("limited") : ""].filter(Boolean).join("  ·  ")
+            text: [net.iface, net.wifi && (api.signalStrength || api.connectedWifiNetwork?.signalStrength) ? num(api.signalStrength || api.connectedWifiNetwork.signalStrength * 100) + "%" : "", api.restricted ? t("limited") : ""].filter(Boolean).join("  ·  ")
           }
+        }
+        Key {
+          visible: !!net.iface
+          text: net.bits ? "Mbps" : "B/s"
+          bordered: true
+          onClicked: net.bits = !net.bits
         }
         Key {
           visible: !!api.wifiDevice
@@ -872,72 +1199,77 @@ FocusScope {
               }
               Ink {
                 width: parent.width
-                text: net.series.length ? bytes(net.last[index]) + "/s" : "—"
-                font.pixelSize: Style.font.title
+                text: net.rate(net.last[index])
+                font.pixelSize: Style.font.heading
                 font.bold: true
               }
-            }
-          }
-        }
-        Item {
-          width: parent.width
-          height: s(68)
-          Repeater {
-            model: 4
-            Rectangle {
-              required property int index
-              width: parent.width
-              height: 1
-              y: parent.height * index / 3
-              color: page.line
-            }
-          }
-          Row {
-            anchors.fill: parent
-            Repeater {
-              model: 36
               Item {
-                required property int index
-                readonly property var point: net.series[index - 36 + net.series.length] || [0, 0]
-                width: parent.width / 36
-                height: parent.height
-                Rectangle {
-                  width: parent.width * .55
-                  height: parent.height * parent.point[0] / net.peak
-                  anchors.bottom: parent.bottom
-                  radius: 0
-                  color: page.download
+                id: plot
+                width: parent.width
+                height: s(74)
+                readonly property int channel: parent.index
+                readonly property real ceiling: Math.max(1, net.peak(channel))
+                Repeater {
+                  model: 4
+                  Rectangle {
+                    required property int index
+                    width: parent.width
+                    height: 1
+                    y: (parent.height - 1) * index / 3
+                    color: page.line
+                  }
                 }
-                Rectangle {
-                  width: parent.width * .25
-                  height: parent.height * parent.point[1] / net.peak
-                  anchors.bottom: parent.bottom
-                  anchors.right: parent.right
-                  radius: 0
-                  color: page.upload
+                Repeater {
+                  model: 36
+                  Rectangle {
+                    required property int index
+                    readonly property var point: net.series[index - 36 + net.series.length]
+                    width: Math.max(1, plot.width / 36 - 1)
+                    x: index * plot.width / 36
+                    anchors.bottom: parent.bottom
+                    height: point ? plot.height * point[plot.channel] / plot.ceiling : 0
+                    color: plot.channel ? page.upload : page.download
+                    opacity: .5 + index / 70
+                  }
                 }
               }
             }
           }
         }
-        Pair {
-          label: t("peak")
-          value: net.series.length ? bytes(net.peak) + "/s" : "—"
-        }
-        Pair {
-          visible: net.series.length > 1
-          label: t("average")
-          value: "↓ " + bytes(net.mean(0)) + "/s   ↑ " + bytes(net.mean(1)) + "/s"
-        }
-        Pair {
-          label: t("totals")
-          value: "↓ " + bytes(net.rx) + "   ↑ " + bytes(net.tx)
+        Repeater {
+          model: ["peak", "average", "session", "totals"]
+          Line {
+            required property string modelData
+            readonly property string metric: modelData
+            Ink {
+              text: t(parent.metric)
+              color: page.dim
+              Layout.fillWidth: true
+              font.pixelSize: Style.font.bodySmall
+            }
+            Repeater {
+              model: 2
+              Ink {
+                required property int index
+                Layout.preferredWidth: parent.width * .30
+                horizontalAlignment: Text.AlignRight
+                color: index ? page.upload : page.download
+                text: {
+                  if (parent.metric === "peak") return net.rate(net.peak(index));
+                  if (parent.metric === "average") return net.rate(net.mean(index));
+                  const delta = parent.metric === "session";
+                  return bytes(index ? net.tx - (delta ? net.startTx : 0) : net.rx - (delta ? net.startRx : 0));
+                }
+              }
+            }
+          }
         }
       }
       PanelSeparator {}
-      Choices {
+      Line {
         Key {
           visible: !!net.iface
+          Layout.fillWidth: true
           bordered: true
           text: t(net.reveal ? "mask" : "reveal")
           selected: net.reveal
@@ -952,21 +1284,18 @@ FocusScope {
         }
         Key {
           visible: !!net.iface
+          Layout.fillWidth: true
           bordered: true
-          text: t("speed")
-          onClicked: {
-            host.close();
-            relay.shell.summon("omarchy.speedtest", "{}");
-          }
+          text: net.testing ? t("cancel") : t("speed")
+          selected: net.testing
+          onClicked: net.testing = !net.testing
         }
         Key {
-          visible: net.wifi
+          visible: net.wifi && !relay.options.hideName && !!api.canShareNetwork(api.connectedWifiNetwork)
           bordered: true
           text: "Wi-Fi QR"
-          onClicked: {
-            host.close();
-            relay.shell.summon("omarchy.wifiqr", "{}");
-          }
+          selected: net.sharing
+          onClicked: net.sharing = !net.sharing
         }
         Key {
           visible: !!api.hasCaptivePortal
@@ -990,9 +1319,55 @@ FocusScope {
           onClicked: api.copyToClipboard(net.address)
         }
       }
-      Detail {
-        text: t("addressHint")
-        wrapMode: Text.Wrap
+      Loader {
+        width: parent.width
+        active: net.testing
+        visible: active
+        sourceComponent: Group {
+          // Use the helper's lifecycle and watchdog without opening its overlay.
+          readonly property var speed: speedLoader.item
+          Loader { id: speedLoader; visible: false; sourceComponent: host.speedBackend }
+          Stats {
+            labels: [t("download"), t("upload")]
+            values: [speed?.downloadMbps, speed?.uploadMbps].map(v => v ? num(Number(v), 1) + " Mbps" : "—")
+          }
+          Detail {
+            text: speed?.error || "speed.omarchy.org" + (speed?.running ? "  ·  " + t(speed.phase === "up" ? "upload" : "download") + "…" : "")
+            wrapMode: Text.Wrap
+          }
+        }
+      }
+      Loader {
+        width: parent.width
+        active: net.sharing && net.wifi && !relay.options.hideName
+        visible: active
+        sourceComponent: Group {
+          readonly property var qr: qrLoader.item
+          Loader {
+            id: qrLoader
+            visible: false
+            sourceComponent: host.shareBackend
+            onLoaded: item.generate(net.iface)
+          }
+          Detail { text: qr?.error || (qr?.loading ? "…" : qr?.ssid || "") }
+          Canvas {
+            visible: !!qr?.showingQr
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: qr?.qrSize ? qr.qrSize * Math.max(1, Math.floor(s(210) / qr.qrSize)) : 0
+            height: width
+            onVisibleChanged: if (visible) requestPaint()
+            onPaint: {
+              if (!qr?.qrSize) return;
+              const ctx = getContext("2d"), unit = width / qr.qrSize;
+              ctx.fillStyle = "white";
+              ctx.fillRect(0, 0, width, height);
+              ctx.fillStyle = "black";
+              for (let y = 0; y < qr.qrSize; y++)
+                for (let x = 0; x < qr.qrSize; x++)
+                  if (qr.qrRows[y].charAt(x) === "1") ctx.fillRect(x * unit, y * unit, unit, unit);
+            }
+          }
+        }
       }
     }
   }
@@ -1004,8 +1379,37 @@ FocusScope {
       property var extras: []
       property bool checked: false
       property bool remaining: true
+      property bool history: false
+      property bool exact: !!relay.options.exact
+      property string day: ""
       property double now: Date.now()
       readonly property var rows: [...api.providers, ...extras]
+      // Omarchy splits subscriptions by account but copies provider-wide stats.
+      readonly property var tracked: rows.filter((p, i) =>
+        (p.todayTotalTokens != null || p.recentDays?.length) &&
+        (!p.providerId || rows.findIndex(other => other.providerId === p.providerId) === i))
+      readonly property var days: {
+        const totals = {};
+        for (const provider of tracked)
+          for (const d of provider.recentDays || [])
+            totals[d.date] = (totals[d.date] || 0) + Number(d.messageCount || 0);
+        return Object.keys(totals).sort().slice(-7).map(date => ({date, count: totals[date]}));
+      }
+      readonly property real today: tracked.reduce((n, p) => n + Number(p.todayTotalTokens || 0), 0)
+      readonly property real week: days.reduce((n, d) => n + d.count, 0)
+      readonly property real high: Math.max(1, ...days.map(d => d.count))
+      readonly property real selectedTotal: day ? days.find(d => d.date === day)?.count || 0 : today
+      function tokens(n) {
+        if (exact)
+          return Number(n).toLocaleString(Qt.locale(C.I18n.formatLocale), "f", 0);
+        if (n < 1000)
+          return num(n);
+        const i = Math.min(3, Math.floor(Math.log10(n) / 3));
+        return num(n / Math.pow(1000, i), 2) + ["", "K", "M", "B"][i];
+      }
+      function daily(p) {
+        return day ? p.recentDays?.find(d => d.date === day)?.messageCount : p.todayTotalTokens;
+      }
       function reset(stamp) {
         const d = Date.parse(stamp);
         if (!isFinite(d))
@@ -1042,16 +1446,29 @@ FocusScope {
       }
       Component.onCompleted: if (relay.options.autoQuota)
         check.running = true
+      Stats {
+        visible: quota.tracked.length > 0
+        labels: [t("today"), t("week"), t("prompts")]
+        values: [quota.tokens(quota.today), quota.days.length ? quota.tokens(quota.week) : "—",
+          quota.tracked.some(p => p.hasPromptStats !== false && p.todayPrompts != null)
+            ? num(quota.tracked.reduce((n,p) => n + (p.hasPromptStats === false ? 0 : Number(p.todayPrompts || 0)), 0)) : "—"]
+      }
       Line {
         Key {
           text: t("left")
-          selected: quota.remaining
-          onClicked: quota.remaining = true
+          selected: !quota.history && quota.remaining
+          onClicked: { quota.history = false; quota.remaining = true; }
         }
         Key {
           text: t("used")
-          selected: !quota.remaining
-          onClicked: quota.remaining = false
+          selected: !quota.history && !quota.remaining
+          onClicked: { quota.history = false; quota.remaining = false; }
+        }
+        Key {
+          visible: quota.tracked.length > 0
+          text: t("tokens")
+          selected: quota.history
+          onClicked: quota.history = true
         }
         Item {
           Layout.fillWidth: true
@@ -1065,17 +1482,82 @@ FocusScope {
           }
         }
       }
+      Group {
+        visible: quota.history
+        Line {
+          Repeater {
+            model: quota.days
+            Column {
+              required property var modelData
+              Layout.preferredWidth: 1
+              Layout.fillWidth: true
+              Rectangle {
+                width: parent.width
+                height: s(68)
+                color: Qt.alpha(page.ink, .04)
+                TapHandler { onTapped: dateButton.click() }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                Rectangle {
+                  anchors.bottom: parent.bottom
+                  width: parent.width
+                  height: parent.height * modelData.count / quota.high
+                  color: modelData.date === quota.day ? page.accent : page.blue
+                }
+              }
+              Key {
+                id: dateButton
+                width: parent.width
+                text: modelData.date.slice(5).replace("-", "/")
+                selected: modelData.date === quota.day
+                onClicked: quota.day = selected ? "" : modelData.date
+              }
+            }
+          }
+        }
+        Line {
+          Title { text: (quota.day || t("today")) + "  ·  " + quota.tokens(quota.selectedTotal) }
+          Key {
+            text: t("exact")
+            selected: quota.exact
+            onClicked: quota.exact = !quota.exact
+          }
+        }
+        Repeater {
+          model: quota.tracked
+          Group {
+            required property var modelData
+            required property int index
+            readonly property var count: quota.daily(modelData)
+            Pair {
+              label: modelData.providerName
+              value: count == null ? "—" : quota.tokens(count) + (quota.selectedTotal ? "  ·  " + pct(count / quota.selectedTotal) : "")
+            }
+            Meter {
+              fraction: quota.selectedTotal ? (count || 0) / quota.selectedTotal : 0
+              tone: [page.blue, page.good, page.purple, page.download][index % 4]
+            }
+          }
+        }
+      }
       Repeater {
-        model: quota.rows
+        model: quota.history ? [] : quota.rows
         Group {
           required property var modelData
           required property int index
           readonly property color meterColor: [page.blue, page.good, page.purple, page.download][index % 4]
           readonly property var provider: modelData
           readonly property var windows: provider.limits || []
+          PanelSeparator {}
           Line {
             Title {
-              text: provider.providerName
+              text: provider.providerName + (provider.account ? "  #" + num(quota.rows.slice(0, index + 1).filter(p => p.providerId === provider.providerId).length) : "")
+              color: meterColor
+              font.pixelSize: Style.font.subtitle
+            }
+            Ink {
+              visible: provider.todayTotalTokens != null && !provider.account
+              text: quota.tokens(provider.todayTotalTokens || 0) + " " + t("tokens").toLowerCase()
+              font.pixelSize: Style.font.bodySmall
             }
             Ink {
               text: provider.limitsStale ? t("stale") : (provider.tierLabel || "")
@@ -1124,11 +1606,6 @@ FocusScope {
             label: t("balance")
             value: provider.balance ? api.formatMoney(provider.balance.remaining, provider.balance.currency) : ""
           }
-          Pair {
-            visible: !!provider.todayTotalTokens
-            label: t("today")
-            value: num(provider.todayTotalTokens)
-          }
           Detail {
             visible: !windows.length && !provider.balance
             text: t(provider.problem || "noQuota")
@@ -1143,7 +1620,8 @@ FocusScope {
       }
       PanelSeparator {}
       Detail {
-        text: t(quota.checked && !quota.extras.length ? "noKeys" : "quotaHint")
+        visible: quota.checked && !quota.extras.length
+        text: t("noKeys")
         wrapMode: Text.Wrap
       }
       Line {
@@ -1151,6 +1629,7 @@ FocusScope {
           Layout.fillWidth: true
           bordered: true
           enabled: !check.running
+          visible: !quota.history
           text: check.running ? "…" : t("check")
           onClicked: check.running = true
         }
@@ -1158,10 +1637,7 @@ FocusScope {
           Layout.fillWidth: true
           bordered: true
           text: "  " + t("launch")
-          onClicked: {
-            host.close();
-            api.launchAgent();
-          }
+          onClicked: page.details = true
         }
       }
     }

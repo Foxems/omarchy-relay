@@ -5,8 +5,9 @@ import "plugin"
 
 ShellRoot {
   id: mock
-  property var keys: ["bluetooth", "media", "network", "monitor", "agents"]
-  property var icons: ["󰂯", "󰎆", "󰖩", "󰍹", "󱚣", "󰒓"]
+  C.Translations { id: strings; directory: Qt.resolvedUrl("plugin/i18n") }
+  property var keys: ["bluetooth", "audio", "media", "network", "monitor", "agents"]
+  property var icons: ["󰂯", "󰕾", "󰎆", "󰖩", "󰍹", "󱚣"]
   property var options: ({})
   function uses(k) {
     return k !== "monitor";
@@ -18,18 +19,58 @@ ShellRoot {
   property var backend: kind === "relay" || kind === "media" ? null : kind === "network" ? ({
       kind: "ethernet",
       wiredDevice,
-      wifiDevice
+      wifiDevice,
+      info: {iface: "enp4s0", ip: "192.0.2.15", gateway: "192.0.2.1"},
+      headerDetail: () => "1 Gbit/s",
+      formatPingLatency: () => "12 ms",
+      formatPacketLoss: () => "0%",
+      dnsProviders: ["DHCP", "Cloudflare", "Google", "Custom"],
+      dnsEffective: "Cloudflare",
+      wifiIconFor: () => "󰤨",
+      canForgetNetwork: n => n.known,
+      requiresCredentials: () => true,
+      wifiNetworks: [{ssid: "Studio 5G", signal: 92, known: true}, {ssid: "Garden", signal: 71}, {ssid: "Guest", signal: 47}]
     }) : mock
   property var media: mock
   property bool quick: true
   property int idx: 0
-  property string kind: ["relay", ...keys][idx]
+  property string kind: ["relay", ...keys, "agents", "agents", "network", "monitor", "audio", "bluetooth"][idx]
+  property string shot: ["relay", ...keys, "tokens", "accounts", "connections", "layout", "devices", "manage"][idx]
+  property bool layoutMovable: true
+  function starred(p) { return p.providerName === "Codex"; }
+  function defaultIdFor(p) { return p.providerName; }
+  function launches(p) { return true; }
+  function supportsSignIn(p) { return true; }
+  function forgets(p) { return true; }
+  function sourceGlyph(d) { return "󰍬"; }
+  function sinkGlyph(d) { return "󰕾"; }
+  property bool hasInput: true
+  property bool hasOutput: true
+  property bool inputMuted: false
+  property bool outputMuted: false
+  property real inputVolume: .82
+  property real outputVolume: .42
+  property var volumeSink: ({id:1,name:"Arctis Nova 5"})
+  property var source: ({id:2,name:"Studio USB"})
+  property var audioSinks: [volumeSink, {id:3,name:"HDMI"}]
+  property var audioSources: [source]
+  property var audioStreams: ["Brave", "mpv", "Discord"].map((name, i) => ({
+    name, audio: {volume:[.35,.76,.5][i], muted:i === 2}
+  }))
+  function rowSnapshot(list) { return list; }
+  function nodeFor(row) { return row; }
+  function nodeLabel(n) { return n.name; }
+  function streamLabel(n) { return n.name; }
+  function nodeProps(n) { return {"application.process.binary": n.name === "Brave" ? "brave-browser" : n.name.toLowerCase()}; }
+  property bool owesDiscoveryStop: false
+  property var discoveredDevices: [{name:"Pocket speaker",address:"02:00:00:00:00:01"}]
   property var adapter: ({
       enabled: true
     })
   property var connectedDevices: [
     {
       name: "Studio Headphones",
+      address: "02:00:00:00:00:02",
       icon: "audio",
       trusted: true,
       batteryAvailable: true,
@@ -37,6 +78,7 @@ ShellRoot {
     },
     {
       name: "MX Master 3S",
+      address: "02:00:00:00:00:03",
       icon: "mouse",
       trusted: true,
       batteryAvailable: true,
@@ -45,10 +87,10 @@ ShellRoot {
   ]
   property var knownDevices: [
     {
-      name: "Living room speaker"
+      name: "Living room speaker", address: "02:00:00:00:00:04"
     },
     {
-      name: "Keychron K3"
+      name: "Keychron K3", address: "02:00:00:00:00:05"
     }
   ]
   function bluetoothAudioSink(d) {
@@ -64,7 +106,8 @@ ShellRoot {
     return p.identity;
   }
   property var activePlayer: ({
-      identity: "Spotify",
+      identity: "mpv",
+      isPlaying: true,
       trackTitle: "Velvet Signal",
       trackArtist: "Paper Planets",
       trackAlbum: "Night Shift",
@@ -107,6 +150,9 @@ ShellRoot {
       name: "DP-1",
       title: "Studio Display",
       current: "3840x2160",
+      focused: true,
+      specs: "3840×2160 · 144 Hz · 163 ppi",
+      resolutions: ["1920x1080", "2560x1440", "3840x2160"],
       refreshRate: 144,
       scales: ["1", "1.25", "1.6", "2"],
       scaleIndex: 1,
@@ -126,10 +172,13 @@ ShellRoot {
       name: "eDP-1",
       title: "Laptop",
       current: "1920x1080",
+      specs: "1920×1080 · 60 Hz · 141 ppi",
       refreshRate: 60
     }
   ]
   property var current: segments[0]
+  property var displays: [{name:"DP-1",physicalWidth:597,physicalHeight:336,make:"Studio"}]
+  property var shownRects: [{name:"DP-1",x:0,y:0,w:3072,h:1728},{name:"eDP-1",x:3072,y:648,w:1920,h:1080}]
   property string selectedName: ""
   property int currentBrightness: 70
   property bool actionBusy: false
@@ -149,19 +198,40 @@ ShellRoot {
   property var providers: [
     {
       providerName: "Codex",
+      todayTotalTokens: 24382875,
+      todayPrompts: 83,
+      recentDays: recent([12, 7, 18, 21, 6, 15, 24.382875]),
       tierLabel: "Pro",
       limits: [w("Session", .27, 3.2), w("Weekly", .61, 64)]
     },
     {
-      providerName: "Factory",
+      providerName: "Devin",
+      todayTotalTokens: 58985032,
+      todayPrompts: 47,
+      recentDays: recent([18, 26, 51, 16, 21, 66, 58.985032]),
       limits: [w("Standard · 5h", .48, 1.5), w("Standard · 7d", .92, 36)]
     },
     {
       providerName: "Claude",
+      todayTotalTokens: 8780000,
+      todayPrompts: 19,
+      recentDays: recent([5, 8, 2, 14, 11, 6, 8.78]),
       tierLabel: "Max",
       limits: [w("Weekly", .14, 91)]
     }
   ]
+  function recent(values) {
+    return values.map((n,i) => ({date:"2026-12-" + (10+i), messageCount:Math.round(n*1e6)}));
+  }
+  function press(item, text) {
+    if (item.text === text && item.click) {
+      item.click();
+      return true;
+    }
+    return item.children.some(child => press(child, text));
+  }
+  property bool history: false
+  property bool pairing: false
   FloatingWindow {
     visible: true
     implicitWidth: page.width + 40
@@ -187,10 +257,31 @@ ShellRoot {
       interval: 420
       running: true
       onTriggered: {
+        if (mock.idx >= 8 && !page.details) {
+          if (!mock.press(page, strings.t(mock.kind + "More")) || !page.details)
+            throw Error("Management tab did not switch: " + mock.kind);
+          timer.restart();
+          return;
+        }
+        if (mock.idx === 1 && !mock.pairing) {
+          mock.pairing = mock.press(page, strings.t("scan"));
+          if (!mock.pairing) throw Error("Missing discovery action");
+          timer.restart();
+          return;
+        }
+        if (mock.idx === 7 && !mock.history) {
+          mock.history = mock.press(page, strings.t("tokens"));
+          if (!mock.history) throw Error("Missing token tab");
+          timer.restart();
+          return;
+        }
         page.parent.grabToImage(result => {
-          result.saveToFile(Quickshell.env("SHOTS") + "/" + mock.kind + ".png");
-          if (mock.idx === 5)
-            Qt.quit();
+          result.saveToFile(Quickshell.env("SHOTS") + "/" + mock.shot + ".png");
+          if (mock.idx === 7) {
+            if (!mock.press(page, "12/12") || !mock.press(page, strings.t("exact")))
+              throw Error("Token controls unavailable");
+          }
+          if (mock.idx === 12) Qt.quit();
           else {
             mock.quick = false;
             mock.idx++;

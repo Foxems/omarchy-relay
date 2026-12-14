@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "foxems.relay",
   "name": "Relay",
-  "version": "1.1.0",
+  "version": "1.3.0",
   "author": "Foxems",
   "license": "MIT",
-  "description": "Five switchable panels for Bluetooth, music, networking, displays and agent quotas on the Omarchy bar.",
+  "description": "Six switchable Omarchy panels for Bluetooth, audio, music, network traffic, displays and agent usage.",
   "kinds": ["bar"],
   "entryPoints": { "bar": "Relay.qml" },
   "omarchy": { "clonedFrom": "omarchy.bar" }

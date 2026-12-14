@@ -13,8 +13,8 @@ Item {
   property var barWidgetRegistry
   property var barConfig: ({})
   readonly property var options: barConfig.relay || {}
-  readonly property var keys: ["bluetooth", "media", "network", "monitor", "agents"]
-  readonly property var icons: ["󰂯", "󰎆", "󰖩", "󰍹", "󱚣"]
+  readonly property var keys: ["bluetooth", "audio", "media", "network", "monitor", "agents"]
+  readonly property var icons: ["󰂯", "󰕾", "󰎆", "󰖩", "󰍹", "󱚣"]
   function uses(key) {
     return options[key] !== false;
   }

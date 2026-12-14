@@ -5,6 +5,7 @@ import qs.Commons as C
 
 Slider {
   id: slider
+  property color tone: C.Color.accent
   from: 0
   to: 100
   stepSize: 1
@@ -22,7 +23,7 @@ Slider {
       width: slider.position * parent.width
       height: parent.height
       radius: parent.radius
-      color: C.Color.accent
+      color: slider.tone
     }
   }
   handle: Rectangle {

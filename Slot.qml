@@ -6,6 +6,9 @@ import qs.plugins.panels.network as Network
 import qs.plugins.panels.monitor as Monitor
 import qs.plugins.panels.bluetooth as Bluetooth
 import qs.plugins.agents as Agents
+import qs.plugins.panels.audio as Audio
+import qs.plugins.panels.speedtest as Speed
+import qs.plugins.panels.wifiqr as Share
 
 BarWidget {
   id: slot
@@ -19,7 +22,15 @@ BarWidget {
   property bool quick: false
   property bool popoutSwitching: false
   property bool popoutSwitchClosing: false
-  readonly property bool opened: quick || !!backend?.opened
+  readonly property bool opened: quick
+  readonly property var dashboard: popup.loadedContent
+  readonly property Component speedBackend: Speed.Panel {
+    Component.onCompleted: runSpeedTest()
+    Component.onDestruction: close()
+  }
+  readonly property Component shareBackend: Share.Panel {
+    Component.onDestruction: close()
+  }
   implicitWidth: backend ? backend.implicitWidth : button.implicitWidth
   implicitHeight: backend ? backend.implicitHeight : button.implicitHeight
 
@@ -35,33 +46,38 @@ BarWidget {
   }
   function close() {
     quick = false;
-    if (backend?.opened)
-      backend.close();
+    if (kind === "network")
+      backend?.cancelPasswordPrompt();
   }
   function closeForPopoutSwitch() {
     popoutSwitchClosing = true;
     close();
     Qt.callLater(() => popoutSwitchClosing = false);
   }
-  function advanced() {
-    quick = false;
-    Qt.callLater(function () {
-      if (backend)
-        backend.controller.show();
-    });
-  }
-
-  // Keep the installed panel's IPC, icon, wheel actions and native dialogs.
-  // Only redirect its entry point. Advanced opens the original controller.
+  // Keep the installed IPC, data models and bar gestures. Only Relay owns a popup.
   Loader {
     id: source
     anchors.fill: parent
     sourceComponent: ({
         bluetooth: bt,
+        audio: mixer,
         network: net,
         monitor: display,
         agents: ai
       })[slot.kind] || null
+  }
+  Component {
+    id: mixer
+    Audio.Panel {
+      bar: slot.relay.surface
+      settings: slot.settings
+      function open() { slot.open(); }
+      function toggle() { slot.toggle(); }
+      function close() {
+        slot.quick = false;
+        controller.hide();
+      }
+    }
   }
   Component {
     id: bt

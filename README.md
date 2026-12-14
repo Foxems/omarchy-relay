@@ -3,49 +3,60 @@
 </p>
 
 <p align="center">
-  <b>Five panels for the Omarchy bar.</b><br>
-  Check your headphones, pause a player in 30 minutes or see which agent runs out first.<br>
+  <b>Six panels for the Omarchy bar.</b><br>
+  Turn down a browser tab’s audio stream, pair headphones, or see where today’s tokens went.<br>
   Click the three sliders to choose which panels to keep.
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> · <a href="#bluetooth-and-music">Bluetooth &amp; music</a> · <a href="#network-and-displays">Network &amp; displays</a> · <a href="#agents">Agents</a> · <a href="#restore">Restore</a>
+  <a href="#install">Install</a> · <a href="#settings">Settings</a> · <a href="#audio-and-bluetooth">Audio &amp; Bluetooth</a> · <a href="#music">Music</a> · <a href="#network-and-displays">Network &amp; displays</a> · <a href="#agents">Agents</a> · <a href="#restore">Restore</a>
 </p>
 
 <p align="center">
-  <a href="preview.webp"><img src="preview.webp" width="100%" alt="Relay music controls, agent allowances and network throughput"></a><br>
+  <a href="preview.webp"><img src="preview.webp" width="100%" alt="Relay app mixer, agent allowances and network throughput"></a><br>
   <sub>Rendered with sample data. Your panels follow your Omarchy theme.</sub>
 </p>
 
 ## Install
 
-Relay targets **Omarchy 4.6.1**. Start with the **built-in Omarchy bar**. Omarchy gives one plugin one replacement target, so Relay registers as a bar option and uses the installed Omarchy bar to draw your existing layout. It cannot run alongside another replacement bar.
+Relay **1.3.0** targets **Omarchy 4.6.1**. Start with the **built-in Omarchy bar**. Relay uses the installed bar to draw your existing layout and substitutes individual panels in memory. It cannot run alongside another replacement bar.
 
 ```sh
 omarchy plugin install https://github.com/Foxems/omarchy-relay.git --enable
 ```
 
-Open the **three sliders** at the right end of the bar. All five replacements start enabled. Choose **Stock** or **Relay** beside a panel, or use **All stock** and **All Relay** to change all five. Settings live in `bar.relay` in `~/.config/omarchy/shell.json`.
+After an update, if the old panels still appear, run `omarchy restart shell` once. A plugin rescan alone can leave the previous bar in memory.
+
+## Settings
+
+Open the **three sliders** at the right end of the bar. Choose **Stock** or **Relay** beside each panel, or switch all six together. All six default to Relay. Upgrading from 1.1 keeps the previous five choices and enables Audio. Choose **Stock** beside Audio to keep the original mixer.
 
 <p align="center">
-  <a href="assets/relay.webp"><img src="assets/relay.webp" width="47%" alt="Panel choices, Wi-Fi name privacy and provider refresh settings"></a>
+  <a href="assets/relay.webp"><img src="assets/relay.webp" width="55%" alt="Six panel choices and five preferences under the sliders icon"></a>
 </p>
 
-- Bluetooth, Network, Displays and Agents use their original positions. If you removed an icon, put it back with e.g. `omarchy bar put omarchy.bluetooth --section right`.
+- **Preferences** controls mixer icons, the initial network unit, Wi-Fi name privacy, exact token counts and extra quota checks. Settings live in `bar.relay` in `~/.config/omarchy/shell.json`.
+- Bluetooth, Audio, Network, Displays and Agents use their original positions. If an icon is **Off bar**, put it back with e.g. `omarchy bar put omarchy.audio --section right`.
 - Music uses the existing media slot or appears beside the sliders if there wasn't one. Without a configured media slot, switching off Relay Music removes the added icon.
 - The two extra icons are temporary. To give Music a permanent position, place `omarchy.media` in your layout. Relay leaves other widgets and the dock in place.
-- Use **Tab** to move between controls, **Space** to activate, **← / →** to switch adjacent panels or adjust a focused slider, **Page Up / Down** to scroll and **Esc** to close. The top-right action opens the original panel for advanced controls. English and Czech are included.
+- Use the tabs at the top to change pages without leaving Relay. **Esc** returns to the overview, then closes the panel. **Tab** moves between controls, **Space** activates, **← / →** switches adjacent panels or adjusts a focused slider, and **Page Up / Down** scrolls. English and Czech are included.
 
-## Bluetooth and music
+## Audio and Bluetooth
 
 <p align="center">
+  <a href="assets/audio.webp"><img width="48%" src="assets/audio.webp" alt="Output, microphone and three playback streams with volume and mute controls"></a>
   <a href="assets/bluetooth.webp"><img width="48%" src="assets/bluetooth.webp" alt="Connected accessories, batteries, audio output and saved devices"></a>
-  <a href="assets/media.webp"><img width="48%" src="assets/media.webp" alt="Player selection, seek, volume, shuffle, repeat and sleep timer"></a>
 </p>
 
-**Bluetooth** separates connected devices from saved ones. Battery readings appear when BlueZ reports them. **Use for audio** switches to a detected PipeWire output. Click **Pair &amp; manage** for nearby devices and pairing removal. Right-click the bar icon to toggle Bluetooth.
+**Audio** shows the active output and microphone. Use the chevron to switch devices or the speaker and microphone buttons to mute them independently. Below them, each PipeWire playback stream has its own mute and volume controls. One app can expose several streams. Above 100% the slider turns amber; amplification can distort sound. Icons come from local desktop entries and the icon theme, with a speaker fallback. [**Devices**](assets/devices.webp) lists all available inputs and outputs in the same popup.
 
-**Music** works with MPRIS players. Choose a player, drag the timeline, skip ten seconds, adjust player volume or change repeat mode. Controls depend on what each player supports. Right-click the note to play or pause.
+**Bluetooth** → **Find devices** starts a 30-second scan. Put your accessory in pairing mode, verify its name and address, then choose **Pair**. Relay uses Omarchy’s pairing command. Close the panel or choose **Stop scan** to finish early. Battery readings appear when BlueZ reports them. **Use for audio** selects a detected PipeWire output. [**Manage**](assets/manage.webp) shows device addresses and lets you forget a pairing after confirmation. Right-click the bar icon to toggle Bluetooth.
+
+## Music
+
+<p align="center"><a href="assets/media.webp"><img width="52%" src="assets/media.webp" alt="Player selection, seek, volume, shuffle, repeat and sleep timer"></a></p>
+
+The record shows the active MPRIS player’s icon. Drag the timeline, check the remaining time, skip ten seconds or mute just this player. Shuffle, repeat and volume depend on the player. The source picker appears when there’s more than one player. Right-click the note to play or pause.
 
 **Pause after** sets one timer across displays. The timer follows the player you chose even if you switch sources. Closing the panel keeps it running. Restarting the shell or disabling Relay clears it.
 
@@ -56,17 +67,27 @@ Open the **three sliders** at the right end of the bar. All five replacements st
   <a href="assets/monitor.webp"><img width="48%" src="assets/monitor.webp" alt="Two screens with presets for brightness, scale, refresh rate and text size"></a>
 </p>
 
-**Network** samples Linux interface counters once a second while open. When Ethernet and Wi-Fi are both connected, select the interface to inspect. The graph, peak and average cover up to 36 samples. Totals come from the interface's own counters and may reset when it restarts. These readings measure local traffic, including transfers within your LAN.
+**Network** samples Linux interface counters once a second while open. Choose Ethernet or Wi-Fi when both are connected. Click **B/s** or **Mbps** to switch units. Download and upload are scaled **independently** to their own peaks over the last 36 samples. **Since open** starts at the first sample for the selected interface. **Interface totals** include earlier traffic and may reset when the interface restarts. Both include LAN transfers.
 
-**Reveal IP** reads local interface addresses. Close the panel to hide them again. Copying sends them to your clipboard and possibly its history. **Wi-Fi &amp; IP** opens the original network manager, where addresses can be visible. The Wi-Fi QR action can expose credentials. Turn on **Hide Wi-Fi name** before sharing your screen. Speed tests are optional and use network data. Omarchy's own network checks still run.
+**Wi-Fi &amp; IP** shows the default route, latency, packet loss, DNS presets and nearby Wi-Fi networks. Join, disconnect or forget a network here. Custom DNS opens Omarchy’s terminal editor. **Reveal IP** shows addresses until you switch pages or close the panel. Copying sends them to your clipboard and possibly its history. Wi-Fi QR can expose credentials. Turn on **Hide Wi-Fi name** before sharing your screen. Speed tests run inline on the default route and use network data. Omarchy’s own network checks still run.
 
-**Displays** starts on the focused screen. Select another output to change its brightness, scale or refresh rate. Available controls depend on the display and the modes reported by Omarchy. Text size applies across the desktop. Open **Layout** for positioning, resolution and rotation.
+**Displays** starts on the focused screen. Select an output on the scaled map or in the list. The list shows physical resolution, refresh rate and pixel density when available. **Workspace** is the logical size after scaling and rotation. Position is in desktop coordinates. Diagonal is calculated from the reported physical dimensions. Choose brightness, resolution, scale or refresh rate from the supported options. Text size applies across the desktop. Open **Layout** to reposition screens.
+
+<p align="center">
+  <a href="assets/connections.webp"><img width="48%" src="assets/connections.webp" alt="Wi-Fi networks, latency, packet loss and DNS"></a>
+  <a href="assets/layout.webp"><img width="48%" src="assets/layout.webp" alt="Screen positioning, rotation and physical details"></a>
+</p>
 
 ## Agents
 
-<p align="center"><a href="assets/agents.webp"><img width="47%" src="assets/agents.webp" alt="Codex, Factory and Claude remaining allowances with reset countdowns"></a></p>
+<p align="center">
+  <a href="assets/agents.webp"><img width="48%" src="assets/agents.webp" alt="Provider quota windows with reset countdowns"></a>
+  <a href="assets/tokens.webp"><img width="48%" src="assets/tokens.webp" alt="Seven days of token usage and each provider’s share of a selected day"></a>
+</p>
 
-Choose **Remaining** or **Used** to change all meters together. The arrow shows time to reset. A warning color marks windows at 90% usage or more. **Accounts** opens the native agent manager. Relay reads the same provider records as Omarchy and keeps its normal collector schedule.
+**Tokens** shows up to seven days from Omarchy’s local usage records. Click a bar or date to see that day’s breakdown. Click it again to return to today. **Exact counts** switches between compact and grouped numbers. Provider-wide totals count once even when multiple accounts have separate quota windows. Token share is not a percentage of subscription allowance.
+
+Choose **Remaining** or **Used** to change all meters together. The arrow shows time to reset. A warning color marks windows at 90% usage or more. [**Accounts**](assets/accounts.webp) lets you choose the default, launch a specific agent, add a provider, switch accounts or sign out. Provider authentication can open a browser or terminal. Relay reads the same provider records as Omarchy and keeps its normal collector schedule.
 
 Three extra integrations are built in. They need **Python 3** and API keys in the environment inherited by the Omarchy shell.
 
@@ -82,10 +103,6 @@ Use your session's secret manager to supply keys to the shell. A variable export
 
 See [Factory API notes](https://github.com/steipete/CodexBar/blob/main/docs/factory.md), [Tavily usage](https://docs.tavily.com/documentation/api-reference/endpoint/usage) and [Firecrawl credits](https://docs.firecrawl.dev/api-reference/endpoint/credit-usage).
 
-## Updating from 1.0
-
-Relay 1.1 uses Omarchy’s configured font and corners, compact rows and the same meter colors as Taskline. If only Relay icons load on activation, it requests one registry refresh without changing the background. After updating, if the old numbered headers are still visible, run `omarchy restart shell` once to clear the QML cache. This closes open shell panels.
-
 ## Restore
 
 | Action | Command |
@@ -99,6 +116,6 @@ The per-panel preferences remain in `bar.relay`. A full bar replacement depends 
 
 ## Development
 
-Run `omarchy plugin validate .` and `python3 -B -m unittest discover tests`. Run `bash tests/render.sh` for six offscreen sample views. The script prints the temporary output directory. With Sway installed, `bash tests/bar.sh` uses a separate headless compositor to exercise icon clicks, the native Network handoff and restoration. Set `LATE=1` to simulate a missing initial registry and verify that Relay requests exactly one rescan. The harness does not enable Relay on your desktop.
+Run `omarchy plugin validate .` and `python3 -B -m unittest discover tests`. Run `bash tests/render.sh` for thirteen offscreen sample views. The script prints the temporary output directory. `bash tests/artwork.sh` regenerates the WebP images with ImageMagick and librsvg. With Sway installed, `bash tests/bar.sh` uses a separate headless compositor to exercise icon clicks, verify management stays in Relay and test stock restoration. Set `LATE=1` to simulate a missing initial registry and verify that Relay requests exactly one rescan. The harness does not enable Relay on your desktop.
 
 <p align="center"><sub><a href="https://github.com/Foxems/omarchy-plugins">Omarchy Plugins by Foxems</a> · MIT · Built on Omarchy</sub></p>
