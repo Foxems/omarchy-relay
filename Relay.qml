@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.plugins.bar as Stock
 import qs.Commons
 
@@ -115,8 +116,26 @@ Item {
   }
   // The host creates bar plugins asynchronously and injects the registry,
   // then the layout. Construct the stock widget pool only after both exist.
+  // Switching bars can hand the new instance an incomplete detached
+  // catalogue. Ask the shell to republish it once, without rewriting the
+  // layout or cycling the background. Never poll or reload the shell.
+  Timer {
+    id: verifyMount
+    interval: 220
+    onTriggered: {
+      if (!host.stock || !host.barWidgetRegistry) return
+      const slots = host.debugBarGeometry()
+      const other = slots.filter(w => w.id !== "foxems.relay" &&
+        !host.keys.some(k => host.uses(k) && w.id === "omarchy." + k))
+      if (other.length && !other.some(w => w.itemWidth > 0 && w.itemVisible)) {
+        console.info("Relay: requesting initial widget registry refresh")
+        Quickshell.execDetached(["omarchy-shell","shell","rescanPlugins"])
+      }
+    }
+  }
   Loader {
     id: mount
+    onLoaded: verifyMount.start()
     active: !!host.shell && !!host.barWidgetRegistry && !!host.barConfig.layout
     sourceComponent: Stock.Bar {
       id: surfaceBar
