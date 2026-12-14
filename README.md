@@ -25,7 +25,7 @@ Relay targets **Omarchy 4.6.1**. Start with the **built-in Omarchy bar**. Omarch
 omarchy plugin install https://github.com/Foxems/omarchy-relay.git --enable
 ```
 
-Open the **three sliders** at the right end of the bar. All five replacements start enabled. Click **✓ Relay** beside any panel to return that one to **Original**, or use the controls at the top to change all five. Settings live in `bar.relay` in `~/.config/omarchy/shell.json`.
+Open the **three sliders** at the right end of the bar. All five replacements start enabled. Choose **Stock** or **Relay** beside a panel, or use **All stock** and **All Relay** to change all five. Settings live in `bar.relay` in `~/.config/omarchy/shell.json`.
 
 <p align="center">
   <a href="assets/relay.webp"><img src="assets/relay.webp" width="47%" alt="Panel choices, Wi-Fi name privacy and provider refresh settings"></a>
@@ -58,7 +58,7 @@ Open the **three sliders** at the right end of the bar. All five replacements st
 
 **Network** samples Linux interface counters once a second while open. When Ethernet and Wi-Fi are both connected, select the interface to inspect. The graph, peak and average cover up to 36 samples. Totals come from the interface's own counters and may reset when it restarts. These readings measure local traffic, including transfers within your LAN.
 
-**Reveal IP** reads local interface addresses. Close the panel to hide them again. Copying sends them to your clipboard and possibly its history. **Wi-Fi &amp; IP** opens the original network manager, where addresses can be visible. The Wi-Fi QR action can expose credentials. Turn on **Hide Wi-Fi name in overview** before sharing your screen. Speed tests are optional and use network data. Omarchy's own network checks still run.
+**Reveal IP** reads local interface addresses. Close the panel to hide them again. Copying sends them to your clipboard and possibly its history. **Wi-Fi &amp; IP** opens the original network manager, where addresses can be visible. The Wi-Fi QR action can expose credentials. Turn on **Hide Wi-Fi name** before sharing your screen. Speed tests are optional and use network data. Omarchy's own network checks still run.
 
 **Displays** starts on the focused screen. Select another output to change its brightness, scale or refresh rate. Available controls depend on the display and the modes reported by Omarchy. Text size applies across the desktop. Open **Layout** for positioning, resolution and rotation.
 
@@ -78,9 +78,13 @@ Three extra integrations are built in. They need **Python 3** and API keys in th
 
 Use your session's secret manager to supply keys to the shell. A variable exported only in a terminal after the shell started won't reach it. Keep keys out of shell.json, screenshots and this checkout.
 
-**Check extra quotas** queries only configured services. **Refresh** also asks Omarchy to update its own providers. Automatic checks on opening Agents are off by default. Extra readings are discarded when the overview closes. Relay sends each key only to its corresponding HTTPS API, refuses redirects, caps responses at 256 KiB and never imports browser cookies. Factory's endpoints are unofficial and may change. A missing reading is not a zero balance.
+**Extra quotas** queries only configured services. **Refresh** also asks Omarchy to update its own providers. Automatic checks on opening Agents are off by default. Extra readings are discarded when the overview closes. Relay sends each key only to its corresponding HTTPS API, refuses redirects, caps responses at 256 KiB and never imports browser cookies. Factory's endpoints are unofficial and may change. A missing reading is not a zero balance.
 
 See [Factory API notes](https://github.com/steipete/CodexBar/blob/main/docs/factory.md), [Tavily usage](https://docs.tavily.com/documentation/api-reference/endpoint/usage) and [Firecrawl credits](https://docs.firecrawl.dev/api-reference/endpoint/credit-usage).
+
+## Updating from 1.0
+
+Relay 1.1 uses Omarchy’s configured font and corners, compact rows and the same meter colors as Taskline. If only Relay icons load on activation, it requests one registry refresh without changing the background. After updating, if the old numbered headers are still visible, run `omarchy restart shell` once to clear the QML cache. This closes open shell panels.
 
 ## Restore
 
@@ -95,6 +99,6 @@ The per-panel preferences remain in `bar.relay`. A full bar replacement depends 
 
 ## Development
 
-Run `omarchy plugin validate .` and `python3 -B -m unittest discover tests`. Run `bash tests/render.sh` for six offscreen sample views. The script prints the temporary output directory. With Sway installed, `bash tests/bar.sh` uses a separate headless compositor to exercise icon clicks, the native Network handoff and restoration. It does not enable Relay on your desktop.
+Run `omarchy plugin validate .` and `python3 -B -m unittest discover tests`. Run `bash tests/render.sh` for six offscreen sample views. The script prints the temporary output directory. With Sway installed, `bash tests/bar.sh` uses a separate headless compositor to exercise icon clicks, the native Network handoff and restoration. Set `LATE=1` to simulate a missing initial registry and verify that Relay requests exactly one rescan. The harness does not enable Relay on your desktop.
 
 <p align="center"><sub><a href="https://github.com/Foxems/omarchy-plugins">Omarchy Plugins by Foxems</a> · MIT · Built on Omarchy</sub></p>

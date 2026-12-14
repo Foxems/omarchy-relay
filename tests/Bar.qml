@@ -17,7 +17,14 @@ ShellRoot {
       implicitHeight: 24
     }
   }
-  property var widgets: ({
+  // Simulate a detached registry that initially lacks all stock widgets.
+  property bool ready: Quickshell.env("LATE") !== "1"
+  Timer {
+    running: !app.ready && loader.status === Loader.Ready
+    interval: 270
+    onTriggered: app.ready = true
+  }
+  property var widgets: !ready ? ({}) : ({
       "omarchy.fixture": {
         component: fixture,
         metadata: {

@@ -12,7 +12,12 @@ for item in "${OMARCHY_PATH:-/usr/share/omarchy}"/shell/*; do
 done
 ln -s "$PWD" "$work/config/plugin"
 cp tests/Bar.qml "$work/config/shell.qml"
-for name in omarchy-monitor-state omarchy-network-status omarchy-network-band omarchy-agent-usage-update omarchy-agent-account-list omarchy-shell omarchy-bar hyprctl; do ln -s /usr/bin/true "$work/bin/$name"; done
+for name in omarchy-monitor-state omarchy-network-status omarchy-network-band omarchy-agent-usage-update omarchy-agent-account-list omarchy-bar hyprctl; do ln -s /usr/bin/true "$work/bin/$name"; done
+cat > "$work/bin/omarchy-shell" <<'STUB'
+#!/bin/bash
+echo "$*" >>"$HOME/rescans"
+STUB
+chmod +x "$work/bin/omarchy-shell"
 export PATH="$work/bin:$PATH"
 echo 'output * bg #101010 solid_color' >"$work/sway"
 sway -c "$work/sway" >"$work/log" 2>&1 &
@@ -27,4 +32,9 @@ fi
 timeout 10 qs -p "$work/config" --no-color >"$work/result" 2>&1 || { cat "$work/result"; exit 1; }
 cat "$work/result"
 grep -q "qml: final" "$work/result"
+if [[ ${LATE:-0} == 1 ]]; then
+  [[ $(cat "$work/rescans") == "shell rescanPlugins" ]]
+else
+  [[ ! -e "$work/rescans" ]]
+fi
 ! grep -Eq "WARN (qml|scene)|TypeError|ReferenceError|Failed to load configuration" "$work/result"
