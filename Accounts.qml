@@ -20,8 +20,7 @@ Column {
     Ink {
       Layout.fillWidth: true
       text: accounts.stage ? api.addProviderEntry?.providerName || t("add") : t("subscriptions")
-      font.bold: true
-      font.pixelSize: Style.font.subtitle
+      font.pixelSize: Style.font.title
     }
     Key {
       visible: !accounts.stage
@@ -29,7 +28,8 @@ Column {
       onClicked: api.editInstructions()
     }
     Key {
-      text: accounts.stage ? t("cancel") : "+  " + t("add")
+      iconText: accounts.stage ? "" : "󰐕"
+      text: t(accounts.stage ? "cancel" : "add")
       bordered: true
       onClicked: {
         accounts.removing = "";
@@ -55,8 +55,8 @@ Column {
         Key {
           glyph: true
           selected: account.starred
-          text: selected ? "󰓎" : "󰓏"
-          Accessible.name: t("defaultAgent")
+          text: selected ? "󰓎" : "󰓒"
+          tip: t("defaultAgent")
           enabled: !!api.defaultIdFor(account.provider)
           onClicked: api.makeDefault(account.provider, account.login)
         }
@@ -64,7 +64,6 @@ Column {
           Layout.fillWidth: true
           Ink {
             width: parent.width
-            font.bold: true
             text: account.provider.providerName + (account.login ? "  ·  " + (account.login.label || "#" + dashboard.num(account.index + 1)) : "")
           }
           Ink {
@@ -76,7 +75,8 @@ Column {
         }
         Key {
           visible: api.launches(account.provider)
-          text: "  " + t("run")
+          iconText: "󰆍"
+          text: t("run")
           bordered: true
           onClicked: api.runLine(account.provider)
         }

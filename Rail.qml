@@ -10,7 +10,7 @@ Slider {
   to: 100
   stepSize: 1
   implicitHeight: Style.space(24)
-  leftPadding: Style.space(8)
+  leftPadding: 0
   rightPadding: leftPadding
   background: Rectangle {
     x: slider.leftPadding

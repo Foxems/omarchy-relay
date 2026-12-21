@@ -1,4 +1,5 @@
 import QtQuick
+import QtTest
 import Quickshell
 import qs.Commons as C
 import "plugin"
@@ -196,6 +197,17 @@ ShellRoot {
   property var displays: [{name:"DP-1",physicalWidth:597,physicalHeight:336,make:"Studio"}]
   property var shownRects: [{name:"DP-1",x:0,y:0,w:3072,h:1728},{name:"eDP-1",x:3072,y:648,w:1920,h:1080}]
   property string selectedName: ""
+  property var trial: null
+  property int trialLeft: 15
+  property var previousLayout: null
+  property var sent: null
+  property string attempted: ""
+  function identify(list) {}
+  function selectDisplay(name) { current = segments.find(d => d.name === name); }
+  function applyLayout(make) { sent = make(); shownRects = sent; }
+  function setResolution(name, mode) { attempted = name + " " + mode; }
+  function tryMode(name, mode, previous, scale, rects) { trial = {name, mode, previous}; }
+  function endTrial(keep) { trial = null; }
   property int currentBrightness: 70
   property bool actionBusy: false
   property bool mirrorAvailable: true
@@ -239,7 +251,68 @@ ShellRoot {
   function recent(values) {
     return values.map((n,i) => ({date:"2026-12-" + (10+i), messageCount:Math.round(n*1e6)}));
   }
+  function named(item, name) {
+    if (item.objectName === name) return item;
+    for (const child of item.children) {
+      const found = named(child, name);
+      if (found) return found;
+    }
+    return null;
+  }
+  function expect(actual, wanted, what) {
+    if (JSON.stringify(actual) !== JSON.stringify(wanted))
+      throw Error(what + ": " + JSON.stringify(actual) + ", expected " + JSON.stringify(wanted));
+  }
+  function spot() { const r = named(page, "arrange").rect; return [r.x, r.y]; }
+  function arrangement() {
+    const start = JSON.parse(JSON.stringify(shownRects));
+    const editor = named(page, "arrange"), laptop = named(page, "screen-eDP-1");
+    // A click selects without moving anything.
+    hands.mouseClick(laptop, 9, 9);
+    expect([current.name, editor.dirty], ["eDP-1", false], "Click");
+    // Drag from the right side to the left: it lands touching, in a draft.
+    hands.mousePress(laptop, 9, 9);
+    hands.mouseMove(laptop, -60, 5);
+    hands.mouseMove(laptop, 9 - (3072 + 1900) * editor.zoom, 9);
+    hands.mouseRelease(laptop, 9 - (3072 + 1900) * editor.zoom, 9);
+    expect([spot(), editor.dirty, sent], [[-1920, 648], true, null], "Drag");
+    hands.keyClick(Qt.Key_Up);
+    hands.keyClick(Qt.Key_Up, Qt.ShiftModifier);
+    expect(spot(), [-1920, 637], "Nudge");
+    const y = named(page, "position-y");
+    y.forceActiveFocus();
+    y.selectAll();
+    for (const digit of "123") hands.keyClick(digit);
+    expect([spot(), quick], [[-1920, 123], true], "Typing");
+    // Overlaps can't be applied. Applying shifts the origin back to zero.
+    editor.move("eDP-1", -1900, 123);
+    expect(editor.problem, "overlap", "Overlap");
+    press(page, strings.t("apply"));
+    expect(sent, null, "Overlap applied");
+    editor.move("eDP-1", -1920, 123);
+    if (!press(page, strings.t("apply"))) throw Error("Missing Apply");
+    expect(sent.map(r => [r.x, r.y]), [[1920, 0], [0, 123]], "Apply");
+    if (!press(page, strings.t("undo"))) throw Error("Missing Undo");
+    expect([shownRects, editor.dirty], [start, false], "Undo");
+    // A size change drops a stale draft.
+    editor.move("eDP-1", 5000, 0);
+    shownRects = [start[0], Object.assign({}, start[1], {w: 1080, h: 1920})];
+    expect(editor.dirty, false, "Stale draft");
+    shownRects = start;
+    // A new mode asks to be kept and locks everything else meanwhile.
+    current = segments[0];
+    page.details = false;
+    if (!press(page, "2560×1440")) throw Error("Missing resolution");
+    expect([attempted, trial?.previous], ["DP-1 2560x1440", "3840x2160@144.00"], "Mode");
+    attempted = "";
+    press(page, "1920×1080");
+    expect(attempted, "", "Mode change during a trial");
+    if (!press(page, strings.t("keep"))) throw Error("Missing Keep");
+    expect(trial, null, "Keep");
+    console.log("arrangement ok");
+  }
   function press(item, text) {
+    if (!item.enabled || !item.visible) return false;
     if (item.text === text && item.click) {
       item.click();
       return true;
@@ -262,12 +335,13 @@ ShellRoot {
       Dashboard {
         id: page
         host: mock
-        width: C.Style.space(414)
+        width: preferredWidth
         height: implicitHeight
         x: 20
         y: 20
       }
     }
+    TestCase { id: hands; when: false }
     Timer {
       id: timer
       interval: 420
@@ -311,6 +385,7 @@ ShellRoot {
             timer.restart();
             return;
           }
+          if (mock.shot === "layout") mock.arrangement();
           if (mock.idx === 7) {
             if (!mock.press(page, "12/12") || !mock.press(page, strings.t("exact")))
               throw Error("Token controls unavailable");

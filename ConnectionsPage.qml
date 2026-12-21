@@ -21,7 +21,6 @@ Column {
     spacing: Style.space(6)
   }
   component Caption: Ink {
-    font.bold: true
     color: dashboard.dim
     font.pixelSize: Style.font.bodySmall
     font.capitalization: Font.AllUppercase
@@ -68,11 +67,11 @@ Column {
     Ink {
       Layout.fillWidth: true
       text: [api.info.iface, api.headerDetail()].filter(Boolean).join("  ·  ") || t("offline")
-      font.bold: true
-      font.pixelSize: Style.font.subtitle
+      font.pixelSize: Style.font.title
     }
     Key {
       visible: !!api.info.ip
+      iconText: links.reveal ? "󰛑" : "󰛐"
       text: t(links.reveal ? "mask" : "reveal")
       selected: links.reveal
       onClicked: links.reveal = !links.reveal
@@ -107,47 +106,32 @@ Column {
       Key { text: t("copyOne"); onClicked: api.copyToClipboard(parent.address) }
     }
   }
-  PanelSeparator {}
-  Caption { text: "DNS" }
-  Flow {
+  Section { title: "DNS" }
+  Segments {
+    readonly property var providers: Array.from(api.dnsProviders || [])
     width: parent.width
-    spacing: Style.space(5)
-    Repeater {
-      model: api.dnsProviders
-      Key {
-        required property string modelData
-        text: modelData + (modelData === "Custom" ? " ↗" : "")
-        selected: modelData === api.dnsEffective
-        bordered: true
-        enabled: !api.pendingDnsProvider
-        onClicked: api.setDns(modelData)
-      }
-    }
+    labels: providers.map(p => p + (p === "Custom" ? " ↗" : ""))
+    current: providers.indexOf(api.dnsEffective)
+    enabled: !api.pendingDnsProvider
+    onPicked: i => api.setDns(providers[i])
   }
-  PanelSeparator {}
-  RowBar {
-    Caption { text: "Wi-Fi"; Layout.fillWidth: true }
-    Key {
+  Section {
+    title: "Wi-Fi"
+    Lever {
       visible: !!api.wifiDevice
-      selected: Networking.wifiEnabled
-      text: t(selected ? "turnOff" : "turnOn")
-      onClicked: api.toggleNetwork()
+      label: "Wi-Fi"
+      checked: Networking.wifiEnabled
+      onToggled: api.toggleNetwork()
     }
   }
-  Flow {
+  Segments {
+    readonly property var bands: api.canSelectBand ? ["auto", ...api.bandAvailable.filter(b => b !== "auto")] : []
+    visible: bands.length > 0
     width: parent.width
-    spacing: Style.space(5)
-    visible: !!api.canSelectBand
-    Repeater {
-      model: api.canSelectBand ? ["auto", ...api.bandAvailable.filter(b => b !== "auto")] : []
-      Key {
-        required property string modelData
-        text: api.bandLabel(modelData)
-        selected: api.bandEffective === modelData
-        enabled: !api.bandBusy
-        onClicked: api.setBand(modelData)
-      }
-    }
+    labels: bands.map(b => api.bandLabel(b))
+    current: bands.indexOf(api.bandEffective)
+    enabled: !api.bandBusy
+    onPicked: i => api.setBand(bands[i])
   }
   Ink {
     visible: links.privateNames || !api.wifiNetworks.length
@@ -167,7 +151,7 @@ Column {
     visible: links.editing && !links.privateNames
     width: parent.width
     spacing: Style.space(6)
-    Ink { width: parent.width; text: api.passwordSsid || ""; font.bold: true }
+    Ink { width: parent.width; text: api.passwordSsid || "" }
     Entry { id: identity; visible: links.enterprise; placeholderText: t("identity") }
     Entry {
       id: password
@@ -203,7 +187,7 @@ Column {
       }
       Column {
         Layout.fillWidth: true
-        Ink { width: parent.width; text: wifi.row.ssid; font.bold: !!wifi.row.connected }
+        Ink { width: parent.width; text: wifi.row.ssid; color: wifi.row.connected ? dashboard.good : dashboard.ink }
         Ink {
           width: parent.width
           font.pixelSize: Style.font.bodySmall

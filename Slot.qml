@@ -177,7 +177,7 @@ BarWidget {
     bar: slot.relay.surface
     open: slot.quick
     focusTarget: popup.loadedContent
-    contentWidth: popup.fittedContentWidth(Style.space(414))
+    contentWidth: popup.fittedContentWidth(dashboard?.preferredWidth ?? Style.space(440))
     contentHeight: popup.fittedContentHeight(loadedContentHeight, Style.space(720))
     content: Dashboard {
       host: slot

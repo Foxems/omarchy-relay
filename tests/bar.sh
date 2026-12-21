@@ -17,7 +17,10 @@ cat > "$work/bin/omarchy-shell" <<'STUB'
 #!/bin/bash
 echo "$*" >>"$HOME/rescans"
 STUB
-chmod +x "$work/bin/omarchy-shell"
+for name in resolution scaling layout; do
+  printf '#!/bin/bash\necho "%s $*" >>"$HOME/reverts"\n' "$name" > "$work/bin/omarchy-hyprland-monitor-$name"
+done
+chmod +x "$work/bin/"omarchy-{shell,hyprland-monitor-{resolution,scaling,layout}}
 export PATH="$work/bin:$PATH"
 echo 'output * bg #101010 solid_color' >"$work/sway"
 sway -c "$work/sway" >"$work/log" 2>&1 &
@@ -27,11 +30,16 @@ sleep .5
 export WAYLAND_DISPLAY=$(basename "$(find "$work" -name 'wayland-*' -type s|head -1)")
 test -n "$WAYLAND_DISPLAY" || { cat "$work/log"; exit 1; }
 if [[ -n ${SHOTS:-} ]]; then
-  (sleep 1.07; grim "$SHOTS/bar.png"; sleep 1.10; grim "$SHOTS/panel.png") &
+  (sleep 1.07; grim "$SHOTS/bar.png"; sleep 1.10; grim "$SHOTS/panel.png"; for i in {1..14}; do sleep .25; grim "$SHOTS/step-$i.png" || break; done) &
 fi
 timeout 10 qs -p "$work/config" --no-color >"$work/result" 2>&1 || { cat "$work/result"; exit 1; }
 cat "$work/result"
 grep -q "qml: final" "$work/result"
+diff "$work/reverts" - <<'WANT'
+resolution --monitor HEADLESS-1 1920x1080@60.00
+scaling --monitor HEADLESS-1 1.25
+layout HEADLESS-1=0x0 DP-9=1536x144
+WANT
 if [[ ${LATE:-0} == 1 ]]; then
   [[ $(cat "$work/rescans") == "shell rescanPlugins" ]]
 else

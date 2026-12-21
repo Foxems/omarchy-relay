@@ -10,5 +10,5 @@ for panel in relay bluetooth audio media network monitor agents tokens accounts 
   magick "$SHOTS/$panel.png" -define webp:lossless=true "assets/$panel.webp"
 done
 rsvg-convert assets/hero.svg | magick png:- -define webp:lossless=true assets/hero.webp
-magick montage "$SHOTS"/{audio,agents,network}.png -tile 3x1 -geometry +26+42 \
+magick montage "$SHOTS"/{audio,layout,network}.png -tile 3x1 -geometry +26+42 \
   -background '#101011' miff:- | magick miff:- -resize 2100x -quality 94 preview.webp

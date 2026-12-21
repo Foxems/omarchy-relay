@@ -28,6 +28,7 @@ FocusScope {
   readonly property color purple: light ? "#7644ad" : "#bd9bf3"
   property bool details: false
   readonly property bool separate: details && (kind === "network" || kind === "agents")
+  readonly property int preferredWidth: s(kind === "monitor" && details ? 600 : 440)
   implicitHeight: header.implicitHeight + 2 * s(10) + 1 + scroll.contentHeight
   onDetailsChanged: {
     scroll.contentY = 0;
@@ -93,7 +94,6 @@ FocusScope {
   }
   component Heading: Ink {
     color: page.dim
-    font.bold: true
     font.pixelSize: Style.font.bodySmall
     font.capitalization: Font.AllUppercase
     font.letterSpacing: s(1)
@@ -108,7 +108,6 @@ FocusScope {
     spacing: page.s(8)
   }
   component Title: Ink {
-    font.bold: true
     Layout.fillWidth: true
   }
   component Detail: Ink {
@@ -154,10 +153,6 @@ FocusScope {
       horizontalAlignment: Text.AlignRight
     }
   }
-  component Choices: Flow {
-    width: parent.width
-    spacing: page.s(6)
-  }
   component Stats: Line {
     property var labels
     property var values
@@ -196,24 +191,18 @@ FocusScope {
       Title {
         text: t(kind)
         font.pixelSize: Style.font.heading
+        font.bold: true
       }
-      Key {
+      Segments {
         visible: !!api
-        text: t(kind === "audio" ? "mixer" : "overview")
-        selected: !page.details
-        onClicked: page.details = false
-      }
-      Key {
-        visible: !!api
-        objectName: "detailsTab"
-        text: t(kind + "More")
-        selected: page.details
-        onClicked: page.details = true
+        labels: [t(kind === "audio" ? "mixer" : "overview"), t(kind + "More")]
+        current: page.details ? 1 : 0
+        onPicked: i => page.details = i === 1
       }
       Key {
         text: "󰅖"
         glyph: true
-        Accessible.name: t("close")
+        tip: t("close")
         onClicked: host.close()
       }
     }
@@ -269,21 +258,11 @@ FocusScope {
     id: options
     Column {
       spacing: s(9)
-      Line {
-        Heading {
-          text: t("panels") + "  " + num(relay.keys.filter(k => relay.uses(k)).length) + "/" + num(relay.keys.length)
-          Layout.fillWidth: true
-        }
-        Key {
-          bordered: true
-          text: t("allStock")
-          onClicked: relay.save("all", false)
-        }
-        Key {
-          bordered: true
-          text: t("all")
-          onClicked: relay.save("all", true)
-        }
+      Section {
+        title: t("panels")
+        note: num(relay.keys.filter(k => relay.uses(k)).length) + " / " + num(relay.keys.length)
+        Key { text: t("allStock"); onClicked: relay.save("all", false) }
+        Key { text: t("all"); onClicked: relay.save("all", true) }
       }
       Repeater {
         model: relay.keys
@@ -291,49 +270,41 @@ FocusScope {
           required property string modelData
           required property int index
           readonly property bool useRelay: relay.uses(modelData)
+          spacing: s(12)
           Symbol {
             symbol: relay.icons[index]
             tone: useRelay ? page.accent : page.dim
           }
           Column {
             Layout.fillWidth: true
-            Ink { width: parent.width; text: t(modelData); font.bold: true }
+            Ink { width: parent.width; text: t(modelData) }
             Detail {
               text: modelData !== "media" && !relay.present(modelData) ? t("missing") : t(modelData + "Hint")
             }
           }
-          Key {
-            selected: !parent.useRelay
-            text: t("stock")
-            onClicked: relay.save(modelData, false)
-          }
-          Key {
-            selected: parent.useRelay
-            text: "Relay"
-            onClicked: relay.save(modelData, true)
+          Lever {
+            label: t(modelData)
+            checked: useRelay
+            onToggled: relay.save(modelData, !useRelay)
           }
         }
       }
-      PanelSeparator {}
-      Heading { text: t("preferences") }
+      Detail { text: t("panelsHint"); wrapMode: Text.Wrap }
+      Section { title: t("preferences") }
       Repeater {
         model: ["appIcons", "bits", "hideName", "exact", "autoQuota"]
         Line {
           required property string modelData
-          required property int index
           readonly property bool activeOption: relay.options[modelData] ?? (modelData === "appIcons")
-          Symbol { symbol: relay.icons[[1,3,3,5,5][index]]; tone: page.dim }
           Ink {
             Layout.fillWidth: true
             text: t(modelData)
             wrapMode: Text.Wrap
           }
-          Key {
-            selected: parent.activeOption
-            bordered: true
-            Layout.minimumWidth: s(78)
-            text: (selected ? "󰔡  " : "󰔢  ") + t(selected ? "on" : "off")
-            onClicked: relay.save(modelData, !selected)
+          Lever {
+            label: t(modelData)
+            checked: activeOption
+            onToggled: relay.save(modelData, !activeOption)
           }
         }
       }
@@ -396,6 +367,7 @@ FocusScope {
           visible: radioPane.powered
           selected: scan.running
           bordered: true
+          iconText: scan.running ? "󰅖" : "󰍉"
           text: t(scan.running ? "stop" : "scan")
           onClicked: {
             if (scan.running) {
@@ -409,15 +381,16 @@ FocusScope {
             scan.start();
           }
         }
-        Key {
+        Lever {
           enabled: !!api.adapter
-          text: t(radioPane.powered ? "turnOff" : "turnOn")
-          onClicked: api.toggleBluetooth()
+          label: t("bluetooth")
+          checked: radioPane.powered
+          onToggled: api.toggleBluetooth()
         }
       }
       Group {
         visible: scan.running
-        Heading { text: t("nearby") }
+        Section { title: t("nearby") }
         Detail {
           text: t("pairHint")
           wrapMode: Text.Wrap
@@ -428,7 +401,7 @@ FocusScope {
             required property var modelData
             Column {
               Layout.fillWidth: true
-              Ink { width: parent.width; text: api.deviceLabel(modelData); font.bold: true }
+              Ink { width: parent.width; text: api.deviceLabel(modelData) }
               Detail { text: modelData.address || "" }
             }
             Key {
@@ -439,7 +412,10 @@ FocusScope {
             }
           }
         }
-        PanelSeparator {}
+      }
+      Section {
+        visible: radioPane.powered && api.connectedDevices.length > 0
+        title: t("connectedDevices")
       }
       Repeater {
         model: radioPane.powered ? api.connectedDevices : []
@@ -451,26 +427,12 @@ FocusScope {
             Symbol {
               symbol: dev.icon?.includes("mouse") ? "󰍽" : dev.icon?.includes("keyboard") ? "󰌌" : sink ? "󰋋" : "󰂱"
             }
-            Title {
-              text: api.deviceLabel(dev)
-            }
-            Ink {
-              visible: dev.batteryAvailable
-              text: "󰁹  " + pct(dev.battery)
-              color: dev.battery < .2 ? page.warning : page.good
-            }
-          }
-          Meter {
-            visible: dev.batteryAvailable
-            fraction: dev.battery
-            tone: dev.battery < .2 ? page.warning : page.good
-          }
-          Line {
-            Ink {
-              text: page.details ? dev.address || "—" : t(dev.trusted ? "trusted" : "paired")
-              color: page.dim
+            Column {
               Layout.fillWidth: true
-              font.pixelSize: Style.font.body
+              Ink { width: parent.width; text: api.deviceLabel(dev) }
+              Detail {
+                text: [page.details ? dev.address || "—" : t(dev.trusted ? "trusted" : "paired"), dev.batteryAvailable ? "󰁹 " + pct(dev.battery) : ""].filter(Boolean).join("  ·  ")
+              }
             }
             Key {
               visible: !!sink && !page.details
@@ -484,17 +446,16 @@ FocusScope {
             }
             Forget { device: dev }
           }
+          Meter {
+            visible: dev.batteryAvailable
+            fraction: dev.battery
+            tone: dev.battery < .2 ? page.warning : page.good
+          }
         }
       }
-      PanelSeparator {
-        visible: radioPane.powered && api.connectedDevices.length > 0
-      }
-      Line {
+      Section {
         visible: radioPane.powered
-        Heading {
-          text: t("saved")
-          Layout.fillWidth: true
-        }
+        title: t("saved")
         Key {
           text: radioPane.saved ? t("hide") : t("show")
           onClicked: radioPane.saved = !radioPane.saved
@@ -504,11 +465,7 @@ FocusScope {
         model: radioPane.powered && radioPane.saved ? api.knownDevices : []
         Line {
           required property var modelData
-          Ink {
-            text: "󰂯"
-            color: page.dim
-            font.pixelSize: Style.font.title
-          }
+          Symbol { symbol: "󰂯"; tone: page.dim }
           Column {
             Layout.fillWidth: true
             Ink { width: parent.width; text: api.deviceLabel(modelData) }
@@ -574,6 +531,7 @@ FocusScope {
             }
             AppIcon {
               anchors.centerIn: parent
+              visible: !!player.p
               candidates: [player.p?.desktopEntry, player.p?.identity]
               fallback: ""
             }
@@ -582,6 +540,13 @@ FocusScope {
               visible: !player.p
               text: "󰎆"
               color: C.Color.popups.background
+            }
+            SizedImage {
+              anchors.fill: parent
+              url: /^(file|https?|data):/.test(player.p?.trackArtUrl || "") ? player.p.trackArtUrl : ""
+              visible: status === Image.Ready
+              crop: true
+              cache: false
             }
           }
           Column {
@@ -600,6 +565,17 @@ FocusScope {
             }
             Detail {
               text: player.p ? [player.p.trackArtist, player.p.trackAlbum === player.p.trackTitle ? "" : player.p.trackAlbum].filter(Boolean).join("  ·  ") : t("startPlayer")
+            }
+          }
+          Key {
+            visible: !!player.p?.canRaise
+            Layout.alignment: Qt.AlignTop
+            glyph: true
+            text: "󰏌"
+            tip: t("openApp")
+            onClicked: {
+              player.p.raise();
+              host.close();
             }
           }
         }
@@ -632,43 +608,60 @@ FocusScope {
       }
       Line {
         Key {
-          Layout.fillWidth: true
+          visible: !!player.p?.shuffleSupported
+          glyph: true
+          text: "󰒝"
+          tip: t("shuffle")
+          selected: !!player.p?.shuffle
+          onClicked: player.p.shuffle = !selected
+        }
+        Item { Layout.fillWidth: true }
+        Key {
           glyph: true
           text: "󰒮"
-          Accessible.name: t("previous")
+          tip: t("previous")
           enabled: !!player.p?.canGoPrevious
           onClicked: player.p.previous()
         }
         Key {
-          Layout.fillWidth: true
-          text: "−10 s"
+          glyph: true
+          text: "󰴪"
+          tip: "−10 s"
           enabled: !!player.p?.canSeek
           onClicked: player.p.seek(-10)
         }
         Key {
-          Layout.fillWidth: true
+          Layout.preferredWidth: s(58)
+          Layout.preferredHeight: s(38)
           glyph: true
           text: player.p?.isPlaying ? "󰏤" : "󰐊"
           Accessible.name: t("play")
           selected: true
-          implicitHeight: s(38)
-          bordered: true
           enabled: !!player.p?.canTogglePlaying
           onClicked: player.p.togglePlaying()
         }
         Key {
-          Layout.fillWidth: true
-          text: "+10 s"
+          glyph: true
+          text: "󰵱"
+          tip: "+10 s"
           enabled: !!player.p?.canSeek
           onClicked: player.p.seek(10)
         }
         Key {
-          Layout.fillWidth: true
           glyph: true
           text: "󰒭"
-          Accessible.name: t("next")
+          tip: t("next")
           enabled: !!player.p?.canGoNext
           onClicked: player.p.next()
+        }
+        Item { Layout.fillWidth: true }
+        Key {
+          visible: !!player.p?.loopSupported
+          glyph: true
+          selected: !!player.p?.loopState
+          text: ["󰑗", "󰑘", "󰑖"][player.p?.loopState || 0]
+          tip: t(["repeat", "track", "playlist"][player.p?.loopState || 0])
+          onClicked: player.p.loopState = (player.p.loopState + 1) % 3
         }
       }
       Line {
@@ -697,28 +690,6 @@ FocusScope {
           text: pct(player.p?.volume || 0)
         }
       }
-      Choices {
-        Key {
-          visible: !!player.p?.shuffleSupported
-          text: t("shuffle")
-          selected: !!player.p?.shuffle
-          onClicked: player.p.shuffle = !selected
-        }
-        Key {
-          visible: !!player.p?.loopSupported
-          selected: !!player.p?.loopState
-          text: t(["repeat", "track", "playlist"][player.p?.loopState || 0])
-          onClicked: player.p.loopState = (player.p.loopState + 1) % 3
-        }
-        Key {
-          visible: !!player.p?.canRaise
-          text: t("openApp")
-          onClicked: {
-            player.p.raise();
-            host.close();
-          }
-        }
-      }
       Line {
         id: nap
         visible: !!player.p?.canPause || !!relay.pauseAt
@@ -730,7 +701,7 @@ FocusScope {
           onTriggered: nap.now = Date.now()
         }
         Ink {
-          text: "󰒲  " + (relay.pauseAt ? relay.sleepyPlayer?.identity || t("sleep") : t("sleep"))
+          text: (relay.pauseAt ? relay.sleepyPlayer?.identity || t("sleep") : t("sleep"))
           Layout.fillWidth: true
           font.pixelSize: Style.font.body
           color: page.dim
@@ -753,12 +724,9 @@ FocusScope {
           onClicked: relay.sleepAfter(null, 0)
         }
       }
-      PanelSeparator {
+      Section {
         visible: sources.count > 1
-      }
-      Heading {
-        visible: sources.count > 1
-        text: t("sources")
+        title: t("sources")
       }
       Repeater {
         id: sources
@@ -769,7 +737,8 @@ FocusScope {
           leftAlign: true
           selected: !!player.p && player.service.playerKey(player.p) === player.service.playerKey(modelData)
           width: parent.width
-          text: (selected ? "✓  " : "") + modelData.identity + "  ·  " + modelData.trackTitle
+          iconText: selected ? "󰄬" : "󰎆"
+          text: modelData.identity + "  ·  " + modelData.trackTitle
           onClicked: player.service.selectPlayer(player.service.playerKey(modelData))
         }
       }
@@ -777,270 +746,7 @@ FocusScope {
   }
   Component {
     id: monitor
-    Column {
-      id: screenPane
-      spacing: s(9)
-      readonly property var current: api.current
-      readonly property var hardware: api.displays.find(d => d.name === current?.name)
-      readonly property var logical: api.shownRects.find(d => d.name === current?.name)
-      Component.onCompleted: {
-        api.selectedName = "";
-        api.refresh();
-      }
-      Timer {
-        interval: 5000
-        repeat: true
-        running: true
-        onTriggered: api.refresh()
-      }
-      Item {
-        id: map
-        width: parent.width
-        height: s(page.details ? 144 : 80)
-        visible: api.shownRects.length > (page.details ? 0 : 1)
-        readonly property var rects: api.shownRects
-        readonly property real leftEdge: Math.min(0, ...rects.map(r => r.x))
-        readonly property real topEdge: Math.min(0, ...rects.map(r => r.y))
-        readonly property real span: Math.max(1, ...rects.map(r => r.x + r.w)) - leftEdge
-        readonly property real depth: Math.max(1, ...rects.map(r => r.y + r.h)) - topEdge
-        readonly property real zoom: Math.min(width / span, height / depth)
-        Repeater {
-          model: map.rects
-          Key {
-            required property var modelData
-            x: (map.width - map.span * map.zoom) / 2 + (modelData.x - map.leftEdge) * map.zoom
-            y: (map.height - map.depth * map.zoom) / 2 + (modelData.y - map.topEdge) * map.zoom
-            width: Math.max(1, modelData.w * map.zoom - s(3))
-            height: Math.max(1, modelData.h * map.zoom - s(3))
-            selected: screenPane.current?.name === modelData.name
-            bordered: true
-            text: num(api.segments.findIndex(d => d.name === modelData.name) + 1) + (width > s(84) ? "  " + modelData.name : "")
-            onClicked: api.selectDisplay(modelData.name)
-          }
-        }
-      }
-      Repeater {
-        model: api.segments
-        Group {
-          required property var modelData
-          readonly property bool chosen: screenPane.current?.name === modelData.name
-          Line {
-            Rectangle {
-              implicitWidth: s(38)
-              implicitHeight: s(25)
-              radius: Style.cornerRadius
-              border.color: chosen ? page.accent : page.dim
-              border.width: 1
-              color: "transparent"
-              Ink {
-                anchors.centerIn: parent
-                text: num(indexLabel())
-                function indexLabel() {
-                  return api.segments.findIndex(m => m.name === modelData.name) + 1;
-                }
-                color: parent.border.color
-                font.bold: true
-              }
-            }
-            Column {
-              Layout.fillWidth: true
-              Ink {
-                width: parent.width
-                text: modelData.title + (modelData.focused ? "  ·  " + t("focused") : "")
-                font.bold: true
-                font.pixelSize: Style.font.subtitle
-              }
-              Detail {
-                text: modelData.name + "  ·  " + modelData.specs
-                font.pixelSize: Style.font.bodySmall
-              }
-            }
-            Key {
-              selected: chosen
-              text: chosen ? t("active") : t("select")
-              onClicked: api.selectDisplay(modelData.name)
-            }
-          }
-        }
-      }
-      Detail {
-        visible: !screenPane.current
-        text: t("noMonitor")
-      }
-      PanelSeparator {
-        visible: !!screenPane.current
-      }
-      Stats {
-        visible: !!screenPane.logical
-        labels: [t("desktop"), t("position"), t("diagonal")]
-        values: {
-          const r = screenPane.logical, d = screenPane.hardware;
-          return [r ? r.w + "×" + r.h : "—", r ? r.x + ", " + r.y : "—",
-            d?.physicalWidth && d.physicalHeight ? num(Math.hypot(d.physicalWidth, d.physicalHeight) / 25.4, 1) + "″" : "—"];
-        }
-      }
-      Group {
-        visible: page.details && !!screenPane.current
-        Heading {
-          text: t("place").arg(screenPane.current?.name || "")
-          visible: !!api.layoutMovable
-        }
-        Line {
-          visible: !!api.layoutMovable
-          Repeater {
-            model: ["leftSide", "above", "below", "rightSide"]
-            Key {
-              required property string modelData
-              required property int index
-              Layout.fillWidth: true
-              bordered: true
-              enabled: !api.actionBusy
-              text: ["←", "↑", "↓", "→"][index] + " " + t(modelData)
-              onClicked: api.placeShown(["left", "above", "below", "right"][index])
-            }
-          }
-        }
-        Heading { text: t("rotation") }
-        Line {
-          Repeater {
-            model: 4
-            Key {
-              required property int index
-              Layout.fillWidth: true
-              text: num(index * 90) + "°"
-              selected: Number(screenPane.hardware?.transform || 0) % 4 === index
-              bordered: true
-              enabled: !api.actionBusy && !!screenPane.current
-              onClicked: if (!selected) api.setRotation(screenPane.current.name, index * 90)
-            }
-          }
-        }
-        Pair {
-          visible: !!screenPane.hardware?.make
-          label: t("maker")
-          value: screenPane.hardware?.make || ""
-        }
-        Pair {
-          visible: !!screenPane.hardware?.physicalWidth && !!screenPane.hardware?.physicalHeight
-          label: t("size")
-          value: (screenPane.hardware?.physicalWidth || 0) + " × " + (screenPane.hardware?.physicalHeight || 0) + " mm"
-        }
-      }
-      Group {
-        visible: !page.details && api.currentBrightness >= 0
-        Line {
-          Title {
-            text: t("brightness")
-          }
-          Ink {
-            text: num(brightness.value) + "%"
-            color: page.accent
-          }
-        }
-        Rail {
-          id: brightness
-          tone: page.warning
-          width: parent.width
-          from: 1
-          value: api.currentBrightness
-          onMoved: if (screenPane.current)
-            api.setDisplayBrightness(screenPane.current.name, value)
-        }
-        Line {
-          Repeater {
-            model: [20, 45, 70, 100]
-            Key {
-              required property int modelData
-              text: num(modelData) + "%"
-              Layout.fillWidth: true
-              selected: api.currentBrightness === modelData
-              onClicked: api.setDisplayBrightness(screenPane.current.name, modelData)
-            }
-          }
-        }
-      }
-      Heading {
-        visible: !page.details && resolutions.count > 0
-        text: t("resolution")
-      }
-      Choices {
-        Repeater {
-          id: resolutions
-          model: page.details ? [] : screenPane.current?.resolutions || []
-          Key {
-            required property string modelData
-            text: modelData
-            selected: screenPane.current?.current === modelData
-            bordered: true
-            enabled: !api.actionBusy
-            onClicked: if (!selected) api.setResolution(screenPane.current.name, modelData)
-          }
-        }
-      }
-      Heading {
-        visible: scales.count > 0
-        text: t("scale")
-      }
-      Choices {
-        Repeater {
-          id: scales
-          model: page.details ? [] : screenPane.current?.scales || []
-          Key {
-            required property var modelData
-            required property int index
-            text: pct(Number(modelData))
-            selected: index === screenPane.current?.scaleIndex
-            enabled: !api.actionBusy
-            onClicked: api.setScale(screenPane.current.name, modelData)
-          }
-        }
-      }
-      Heading {
-        visible: rates.count > 0
-        text: t("refreshRate")
-      }
-      Choices {
-        Repeater {
-          id: rates
-          model: page.details ? [] : screenPane.current?.refreshes || []
-          Key {
-            required property var modelData
-            text: num(modelData.rate) + " Hz"
-            selected: Math.round(modelData.rate) === Math.round(screenPane.current?.refreshRate)
-            enabled: !api.actionBusy
-            onClicked: api.setResolution(screenPane.current.name, screenPane.current.current + "@" + modelData.rate)
-          }
-        }
-      }
-      Line {
-        visible: !page.details
-        PanelSeparator { Layout.fillWidth: true }
-      }
-      Line {
-        visible: !page.details
-        Title {
-          text: t("textSize") + "  ·  " + t("global")
-        }
-        Key {
-          text: "−"
-          onClicked: api.adjustTextSize(-1)
-        }
-        Ink {
-          text: num(api.displayedTextPx()) + " px"
-        }
-        Key {
-          text: "+"
-          onClicked: api.adjustTextSize(1)
-        }
-      }
-      Key {
-        visible: page.details && !!api.mirrorAvailable
-        width: parent.width
-        bordered: true
-        text: t(api.mirrorEnabled ? "extend" : "mirror")
-        onClicked: api.setMirror(!api.mirrorEnabled)
-      }
-    }
+    Screens { page: pageRoot }
   }
   Component {
     id: network
@@ -1152,26 +858,17 @@ FocusScope {
           }
         }
       }
-      Line {
+      Segments {
         visible: net.both
-        Key {
-          Layout.fillWidth: true
-          text: "Ethernet"
-          selected: !net.wifi
-          onClicked: net.alternate = false
-        }
-        Key {
-          Layout.fillWidth: true
-          text: "Wi-Fi"
-          selected: net.wifi
-          onClicked: net.alternate = true
-        }
+        width: parent.width
+        labels: ["Ethernet", "Wi-Fi"]
+        current: net.wifi ? 1 : 0
+        onPicked: i => net.alternate = i === 1
       }
       Line {
         Column {
           Layout.fillWidth: true
           Ink {
-            font.bold: true
             font.pixelSize: Style.font.title
             width: parent.width
             text: !net.iface ? t("offline") : net.wifi ? (relay.options.hideName ? "Wi-Fi" : api.connectedWifiNetwork?.name || "Wi-Fi") : "Ethernet"
@@ -1180,17 +877,23 @@ FocusScope {
             text: [net.iface, net.wifi && net.signalPercent > 0 ? num(net.signalPercent) + "%" : "", api.restricted ? t("limited") : ""].filter(Boolean).join("  ·  ")
           }
         }
-        Key {
+        Segments {
           visible: !!net.iface
-          text: net.bits ? "Mbps" : "B/s"
-          bordered: true
-          onClicked: net.bits = !net.bits
+          labels: ["B/s", "Mbps"]
+          current: net.bits ? 1 : 0
+          onPicked: i => net.bits = i === 1
         }
-        Key {
+        Ink {
           visible: !!api.wifiDevice
-          selected: Networking.wifiEnabled
-          text: "Wi-Fi  " + t(selected ? "on" : "off")
-          onClicked: api.toggleNetwork()
+          Layout.leftMargin: s(8)
+          text: "Wi-Fi"
+          color: page.dim
+        }
+        Lever {
+          visible: !!api.wifiDevice
+          label: "Wi-Fi"
+          checked: Networking.wifiEnabled
+          onToggled: api.toggleNetwork()
         }
       }
       Group {
@@ -1212,35 +915,13 @@ FocusScope {
                 font.pixelSize: Style.font.heading
                 font.bold: true
               }
-              Item {
-                id: plot
+              Item { width: 1; height: s(6) }
+              Trace {
                 width: parent.width
                 height: s(74)
-                readonly property int channel: parent.index
-                readonly property real ceiling: Math.max(1, net.peak(channel))
-                Repeater {
-                  model: 4
-                  Rectangle {
-                    required property int index
-                    width: parent.width
-                    height: 1
-                    y: (parent.height - 1) * index / 3
-                    color: page.line
-                  }
-                }
-                Repeater {
-                  model: 36
-                  Rectangle {
-                    required property int index
-                    readonly property var point: net.series[index - 36 + net.series.length]
-                    width: Math.max(1, plot.width / 36 - 1)
-                    x: index * plot.width / 36
-                    anchors.bottom: parent.bottom
-                    height: point ? plot.height * point[plot.channel] / plot.ceiling : 0
-                    color: plot.channel ? page.upload : page.download
-                    opacity: .5 + index / 70
-                  }
-                }
+                samples: net.series
+                channel: parent.index
+                tone: parent.index ? page.upload : page.download
               }
             }
           }
@@ -1262,7 +943,6 @@ FocusScope {
                 required property int index
                 Layout.preferredWidth: parent.width * .30
                 horizontalAlignment: Text.AlignRight
-                color: index ? page.upload : page.download
                 text: {
                   if (parent.metric === "peak") return net.rate(net.peak(index));
                   if (parent.metric === "average") return net.rate(net.mean(index));
@@ -1280,6 +960,7 @@ FocusScope {
           visible: !!net.iface
           Layout.fillWidth: true
           bordered: true
+          iconText: net.reveal ? "󰛑" : "󰛐"
           text: t(net.reveal ? "mask" : "reveal")
           selected: net.reveal
           onClicked: {
@@ -1295,6 +976,7 @@ FocusScope {
           visible: !!net.iface
           Layout.fillWidth: true
           bordered: true
+          iconText: "󰓅"
           text: net.testing ? t("cancel") : t("speed")
           selected: net.testing
           onClicked: net.testing = !net.testing
@@ -1302,6 +984,7 @@ FocusScope {
         Key {
           visible: net.wifi && !relay.options.hideName && !!api.canShareNetwork(api.connectedWifiNetwork)
           bordered: true
+          iconText: "󰐲"
           text: "Wi-Fi QR"
           selected: net.sharing
           onClicked: net.sharing = !net.sharing
@@ -1426,7 +1109,7 @@ FocusScope {
         const mins = Math.ceil((d - now) / 60000);
         if (mins <= 0)
           return t("stale");
-        return "↻ " + (mins >= 1440 ? num(Math.floor(mins / 1440)) + "d " + num(Math.floor(mins / 60) % 24) + "h" : mins >= 60 ? num(Math.floor(mins / 60)) + "h " + num(mins % 60) + "m" : num(mins) + "m");
+        return (mins >= 1440 ? num(Math.floor(mins / 1440)) + "d " + num(Math.floor(mins / 60) % 24) + "h" : mins >= 60 ? num(Math.floor(mins / 60)) + "h " + num(mins % 60) + "m" : num(mins) + "m");
       }
       Timer {
         interval: 30000
@@ -1463,27 +1146,20 @@ FocusScope {
             ? num(quota.tracked.reduce((n,p) => n + (p.hasPromptStats === false ? 0 : Number(p.todayPrompts || 0)), 0)) : "—"]
       }
       Line {
-        Key {
-          text: t("left")
-          selected: !quota.history && quota.remaining
-          onClicked: { quota.history = false; quota.remaining = true; }
-        }
-        Key {
-          text: t("used")
-          selected: !quota.history && !quota.remaining
-          onClicked: { quota.history = false; quota.remaining = false; }
-        }
-        Key {
-          visible: quota.tracked.length > 0
-          text: t("tokens")
-          selected: quota.history
-          onClicked: quota.history = true
+        Segments {
+          labels: [t("left"), t("used")].concat(quota.tracked.length ? [t("tokens")] : [])
+          current: quota.history ? 2 : quota.remaining ? 0 : 1
+          onPicked: i => {
+            quota.history = i === 2;
+            if (i < 2) quota.remaining = i === 0;
+          }
         }
         Item {
           Layout.fillWidth: true
         }
         Key {
-          text: check.running ? "…" : "↻  " + t("refresh")
+          iconText: "󰑐"
+          text: check.running ? "…" : t("refresh")
           enabled: !check.running
           onClicked: {
             api.refreshNow();
@@ -1510,7 +1186,7 @@ FocusScope {
                   anchors.bottom: parent.bottom
                   width: parent.width
                   height: parent.height * modelData.count / quota.high
-                  color: modelData.date === quota.day ? page.accent : page.blue
+                  color: modelData.date === quota.day ? page.accent : Qt.alpha(page.blue, .75)
                 }
               }
               Key {
@@ -1600,7 +1276,6 @@ FocusScope {
                   horizontalAlignment: Text.AlignRight
                   text: valid ? pct(shown) : "—"
                   color: gauge.tone
-                  font.bold: true
                 }
               }
               Meter {
@@ -1645,7 +1320,8 @@ FocusScope {
         Key {
           Layout.fillWidth: true
           bordered: true
-          text: "  " + t("launch")
+          iconText: "󰆍"
+          text: t("launch")
           onClicked: page.details = true
         }
       }

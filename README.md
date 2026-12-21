@@ -19,7 +19,7 @@
 
 ## Install
 
-Relay **1.3.1** targets **Omarchy 4.6.1**. Start with the **built-in Omarchy bar**. Relay uses the installed bar to draw your existing layout and substitutes individual panels in memory. It cannot run alongside another replacement bar.
+Relay **1.4.0** targets **Omarchy 4.6.1**. Start with the **built-in Omarchy bar**. Relay uses the installed bar to draw your existing layout and substitutes individual panels in memory. It cannot run alongside another replacement bar.
 
 **Dependencies:** Omarchy's installed Quickshell panels and CLI helpers, PipeWire for audio, BlueZ for Bluetooth, NetworkManager and `ip` (iproute2) for network controls, and Hyprland for display settings. Music needs an MPRIS player. Only optional extra quotas require Python 3 and provider API keys. No separate daemon or installer runs.
 
@@ -31,7 +31,7 @@ After an update, if the old panels still appear, run `omarchy restart shell` onc
 
 ## Settings
 
-Open the **three sliders** at the right end of the bar. Choose **Stock** or **Relay** beside each panel, or switch all six together. All six default to Relay. Upgrading from 1.1 keeps the previous five choices and enables Audio. Choose **Stock** beside Audio to keep the original mixer.
+Open the **three sliders** at the right end of the bar. Use the switch beside each panel to choose Relay or Omarchy’s own panel, or change all six together. All six default to Relay. Upgrading from 1.1 keeps the previous five choices and enables Audio. Choose **Stock** beside Audio to keep the original mixer.
 
 <p align="center">
   <a href="assets/relay.webp"><img src="assets/relay.webp" width="55%" alt="Six panel choices and five preferences under the sliders icon"></a>
@@ -50,7 +50,7 @@ Open the **three sliders** at the right end of the bar. Choose **Stock** or **Re
   <a href="assets/bluetooth.webp"><img width="48%" src="assets/bluetooth.webp" alt="Connected accessories, batteries, audio output and saved devices"></a>
 </p>
 
-**Audio** shows the active output and microphone. Use the chevron to switch devices or the speaker and microphone buttons to mute them independently. Below them, each PipeWire playback stream has its own mute and volume controls. One app can expose several streams. Above 100% the slider turns amber; amplification can distort sound. Icons come from local desktop entries and the icon theme, with a speaker fallback. [**Devices**](assets/devices.webp) lists all available inputs and outputs in the same popup.
+**Audio** shows the active output and microphone. Use the chevron to switch devices or the speaker and microphone buttons to mute them independently. Below them, each PipeWire playback stream has its own mute and volume controls. One app can expose several streams. Click a stream’s percentage to set it to 100%. Above that the slider turns amber; amplification can distort sound. Icons come from local desktop entries and the icon theme, with a speaker fallback. [**Devices**](assets/devices.webp) lists all available inputs and outputs in the same popup.
 
 **Bluetooth** → **Find devices** starts a 30-second scan. Put your accessory in pairing mode, verify its name and address, then choose **Pair**. Relay uses Omarchy’s pairing command. Close the panel or choose **Stop scan** to finish early. Battery readings appear when BlueZ reports them. **Use for audio** selects a detected PipeWire output. [**Manage**](assets/manage.webp) shows device addresses and lets you forget a pairing after confirmation. Right-click the bar icon to toggle Bluetooth.
 
@@ -58,7 +58,7 @@ Open the **three sliders** at the right end of the bar. Choose **Stock** or **Re
 
 <p align="center"><a href="assets/media.webp"><img width="52%" src="assets/media.webp" alt="Player selection, seek, volume, shuffle, repeat and sleep timer"></a></p>
 
-The record shows the active MPRIS player’s icon. Drag the timeline, check the remaining time, skip ten seconds or mute just this player. Shuffle, repeat and volume depend on the player. The source picker appears when there’s more than one player. Right-click the note to play or pause.
+The active track’s artwork appears when the player provides it, otherwise a record with the player’s icon. Artwork addresses can be remote, so showing one may fetch it from the player’s service. Drag the timeline, check the remaining time, skip ten seconds or mute just this player. Shuffle, repeat and volume depend on the player. The source picker appears when there’s more than one player. Right-click the note to play or pause.
 
 **Pause after** sets one timer across displays. The timer follows the player you chose even if you switch sources. Closing the panel keeps it running. Restarting the shell or disabling Relay clears it.
 
@@ -73,7 +73,16 @@ The record shows the active MPRIS player’s icon. Drag the timeline, check the 
 
 **Wi-Fi &amp; IP** shows the default route, latency, packet loss, DNS presets and nearby Wi-Fi networks. Join, disconnect or forget a network here. Custom DNS opens Omarchy’s terminal editor. **Reveal IP** shows addresses until you switch pages or close the panel. Copying sends them to your clipboard and possibly its history. Wi-Fi QR can expose credentials. Turn on **Hide Wi-Fi name** before sharing your screen. Speed tests run inline on the default route and use network data. Omarchy’s own network checks still run.
 
-**Displays** starts on the focused screen. Select an output on the scaled map or in the list. The list shows physical resolution, refresh rate and pixel density when available. **Workspace** is the logical size after scaling and rotation. Position is in desktop coordinates. Diagonal is calculated from the reported physical dimensions. Choose brightness, resolution, scale or refresh rate from the supported options. Text size applies across the desktop. Open **Layout** to reposition screens.
+**Displays** starts on the focused screen. Select an output in the list, then choose brightness, resolution, refresh rate or scale from the supported options. Text size applies across the desktop. After a resolution or refresh rate change, choose **Keep** within 15 seconds or Relay restores the previous mode, scale and positions, even if the panel has closed.
+
+**Layout** edits a draft of the arrangement. Nothing moves until you choose **Apply**, and **Undo** brings the previous arrangement back.
+
+- Drag a screen. It snaps to the edges and centers of the others and always lands touching one. Hold **Alt** to place it freely.
+- Type exact **X** and **Y** coordinates, or nudge the selected screen with the arrow keys: 1 px, or 10 px with **Shift**.
+- Use the arrows to move a screen to one side of the others, and the align buttons to line up its edges or center with its neighbor.
+- **Identify** shows each number on its screen for three seconds.
+
+Coordinates are logical pixels, after scaling and rotation. Overlapping screens can’t be applied, and a gap shows a warning. Applying shifts the whole layout to start at 0, 0. Arrangements are saved by Omarchy’s own monitor command.
 
 <p align="center">
   <a href="assets/connections.webp"><img width="48%" src="assets/connections.webp" alt="Wi-Fi networks, latency, packet loss and DNS"></a>
@@ -109,15 +118,15 @@ See [Factory API notes](https://github.com/steipete/CodexBar/blob/main/docs/fact
 
 | Action | Command |
 | --- | --- |
-| Update | `omarchy plugin update foxems.relay` |
+| Update | `omarchy plugin update foxems.relay`, then `omarchy restart shell` |
 | Restore the built-in bar | `omarchy plugin disable foxems.relay` |
 | Re-enable | `omarchy plugin enable foxems.relay` |
 | Uninstall | `omarchy plugin remove foxems.relay` |
 
-The per-panel preferences remain in `bar.relay`. A full bar replacement depends on Omarchy's installed QML interfaces. After an incompatible shell update, disable Relay to return to the stock bar.
+Restart the shell after updating. A running shell can keep drawing the previous version. The per-panel preferences remain in `bar.relay`. A full bar replacement depends on Omarchy's installed QML interfaces. After an incompatible shell update, disable Relay to return to the stock bar.
 
 ## Development
 
-Run `omarchy plugin validate .` and `python3 -B -m unittest discover tests`. Run `bash tests/render.sh` for thirteen offscreen sample views. The script prints the temporary output directory. `bash tests/artwork.sh` regenerates the WebP images with ImageMagick and librsvg. With Sway installed, `bash tests/bar.sh` uses a separate headless compositor to exercise icon clicks, verify management stays in Relay and test stock restoration. Set `LATE=1` to simulate a missing initial registry and verify that Relay requests exactly one rescan. The harness does not enable Relay on your desktop.
+Run `omarchy plugin validate .` and `python3 -B -m unittest discover tests`. `node tests/test_geometry.js` checks the arrangement math. Run `bash tests/render.sh` for thirteen offscreen sample views and a run through dragging, nudging, typing, applying and undoing an arrangement. The script prints the temporary output directory. `bash tests/artwork.sh` regenerates the WebP images with ImageMagick and librsvg. With Sway installed, `bash tests/bar.sh` uses a separate headless compositor to exercise icon clicks, verify management stays in Relay and test stock restoration. Set `LATE=1` to simulate a missing initial registry and verify that Relay requests exactly one rescan. The harness does not enable Relay on your desktop.
 
 <p align="center"><sub><a href="https://github.com/Foxems/omarchy-plugins">Omarchy Plugins by Foxems</a> · MIT · Built on Omarchy</sub></p>

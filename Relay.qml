@@ -68,6 +68,38 @@ Item {
       host.sleepAfter(null, 0);
     }
   }
+  property var previousLayout: null
+  // A mode the screen can't show would hide the button that undoes it. The
+  // countdown lives here, so it outlives the popup and the changed output.
+  property var trial: null
+  property int trialLeft: 0
+  function tryMode(name, mode, previous, scale, rects) {
+    trialLeft = 15;
+    trial = {name, mode, previous, scale: String(scale || 1), places: Array.from(rects, r => r.name + "=" + r.x + "x" + r.y)};
+  }
+  function endTrial(keep) {
+    const last = trial;
+    trial = null;
+    if (last && !keep)
+      Quickshell.execDetached(["bash", "-c", 'omarchy-hyprland-monitor-resolution --monitor "$1" "$2"; omarchy-hyprland-monitor-scaling --monitor "$1" "$3"; omarchy-hyprland-monitor-layout "${@:4}"', "relay", last.name, last.previous, last.scale, ...last.places]);
+  }
+  Component.onDestruction: endTrial(false)
+  Timer {
+    interval: 1000
+    repeat: true
+    running: !!host.trial
+    onTriggered: if (--host.trialLeft <= 0) host.endTrial(false)
+  }
+  property var identified: []
+  function identify(displays) {
+    identified = displays;
+    identifyTimer.restart();
+  }
+  Timer { id: identifyTimer; interval: 3000; onTriggered: host.identified = [] }
+  Variants {
+    model: host.identified.length ? Quickshell.screens : []
+    Identify { displays: host.identified }
+  }
   Component {
     id: replacement
     Slot {

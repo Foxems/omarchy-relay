@@ -95,12 +95,10 @@ Column {
             text: page.t(section.input ? "input" : "playback")
             color: section.tone
             font.pixelSize: Style.font.bodySmall
-            font.bold: true
           }
           Ink {
             width: parent.width
             text: section.current ? api.nodeLabel(section.current) : "—"
-            font.bold: true
           }
         }
         Ink {
@@ -125,8 +123,7 @@ Column {
       }
       Rectangle {
         visible: section.input && mic.enabled
-        x: Style.space(8)
-        width: parent.width - 2 * x
+        width: parent.width
         height: Style.space(3)
         color: page.line
         Rectangle {
@@ -144,21 +141,21 @@ Column {
           enabled: !!device
           leftAlign: true
           selected: !!device && section.current?.id === device.id
-          text: device ? (section.input ? api.sourceGlyph(device) : api.sinkGlyph(device)) + "  " + api.nodeLabel(device) + (selected ? "  ✓" : "") : ""
+          iconText: !device ? "" : selected ? "󰄬" : section.input ? api.sourceGlyph(device) : api.sinkGlyph(device)
+          text: device ? api.nodeLabel(device) : ""
           onClicked: {
             section.input ? api.setDefaultSource(device) : api.setDefaultSink(device);
             section.expanded = false;
           }
         }
       }
-      Rectangle { width: parent.width; height: 1; color: page.line }
+      Rectangle { visible: page.details && !section.input; width: parent.width; height: 1; color: page.line }
     }
   }
-  Ink {
+  Section {
     visible: !page.details
-    text: page.t("apps") + "  ·  " + page.num(mixer.streams.length)
-    font.bold: true
-    color: page.dim
+    title: page.t("apps")
+    note: page.num(mixer.streams.length)
   }
   Ink {
     visible: !page.details && !mixer.streams.length
@@ -187,11 +184,11 @@ Column {
         Ink {
           Layout.fillWidth: true
           text: stream.label
-          font.bold: true
         }
-        Ink {
+        Key {
           text: page.pct(stream.audio?.volume || 0)
-          color: page.dim
+          tip: page.t("resetVolume")
+          onClicked: if (stream.audio) stream.audio.volume = 1
         }
         Key {
           glyph: true

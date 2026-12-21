@@ -120,8 +120,16 @@ ShellRoot {
         if (!target.quick)
           console.warn("Wrong popup", id);
       }
-      if (app.step === 7)
+      if (app.step === 2) {
+        bar.tryMode("HEADLESS-1", "1280x720", "1920x1080@60.00", 1.25, [{name: "HEADLESS-1", x: 0, y: 0}, {name: "DP-9", x: 1536, y: 144}]);
+        bar.trialLeft = 1;
+        bar.identify([{name: "HEADLESS-1", title: "Studio Display"}]);
+      }
+      if (app.step === 7) {
+        if (bar.trial)
+          console.warn("Unconfirmed mode was kept");
         bar.save("network", false);
+      }
       if (app.step === 8) {
         if (bar.uses("network") || bar.surface.findPanelWidget("omarchy.network") instanceof Slot)
           console.warn("toggle failed");
