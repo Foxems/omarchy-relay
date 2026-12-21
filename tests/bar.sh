@@ -20,6 +20,19 @@ STUB
 for name in resolution scaling layout; do
   printf '#!/bin/bash\necho "%s $*" >>"$HOME/reverts"\n' "$name" > "$work/bin/omarchy-hyprland-monitor-$name"
 done
+if [[ ${REVERT:-0} == 1 ]]; then
+  mkdir -p "$work/.config/omarchy"
+  echo en >"$work/.config/omarchy/language"
+  rm "$work/bin/omarchy-monitor-state"
+  echo 180.08 >"$work/rate"
+  cat > "$work/bin/omarchy-monitor-state" <<'STUB'
+#!/bin/bash
+printf '50\n\nDP-1\n\n\nDP-1\n1.25\n'
+printf '[{"name":"DP-1","enabled":true,"focused":true,"width":2560,"height":1440,"x":0,"y":0,"scale":1.25,"transform":0,"mirrorOf":"none","refreshRate":%s,"availableModes":["2560x1440@60.00Hz","2560x1440@120.00Hz","2560x1440@180.08Hz"]}]\noff\n' "$(cat "$HOME/rate")"
+STUB
+  printf '#!/bin/bash\nsleep .2\necho "${3#*@}" >"$HOME/rate"\n' >"$work/bin/omarchy-hyprland-monitor-resolution"
+  chmod +x "$work/bin/omarchy-monitor-state"
+fi
 chmod +x "$work/bin/"omarchy-{shell,hyprland-monitor-{resolution,scaling,layout}}
 export PATH="$work/bin:$PATH"
 echo 'output * bg #101010 solid_color' >"$work/sway"
@@ -35,7 +48,7 @@ fi
 timeout 10 qs -p "$work/config" --no-color >"$work/result" 2>&1 || { cat "$work/result"; exit 1; }
 cat "$work/result"
 grep -q "qml: final" "$work/result"
-diff "$work/reverts" - <<'WANT'
+[[ ${REVERT:-0} == 1 ]] || diff "$work/reverts" - <<'WANT'
 resolution --monitor HEADLESS-1 1920x1080@60.00
 scaling --monitor HEADLESS-1 1.25
 layout HEADLESS-1=0x0 DP-9=1536x144

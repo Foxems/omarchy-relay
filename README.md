@@ -19,7 +19,7 @@
 
 ## Install
 
-Relay **1.4.0** targets **Omarchy 4.6.1**. Start with the **built-in Omarchy bar**. Relay uses the installed bar to draw your existing layout and substitutes individual panels in memory. It cannot run alongside another replacement bar.
+Relay **1.4.1** targets **Omarchy 4.6.1**. Start with the **built-in Omarchy bar**. Relay uses the installed bar to draw your existing layout and substitutes individual panels in memory. It cannot run alongside another replacement bar.
 
 **Dependencies:** Omarchy's installed Quickshell panels and CLI helpers, PipeWire for audio, BlueZ for Bluetooth, NetworkManager and `ip` (iproute2) for network controls, and Hyprland for display settings. Music needs an MPRIS player. Only optional extra quotas require Python 3 and provider API keys. No separate daemon or installer runs.
 
@@ -127,6 +127,6 @@ Restart the shell after updating. A running shell can keep drawing the previous 
 
 ## Development
 
-Run `omarchy plugin validate .` and `python3 -B -m unittest discover tests`. `node tests/test_geometry.js` checks the arrangement math. Run `bash tests/render.sh` for thirteen offscreen sample views and a run through dragging, nudging, typing, applying and undoing an arrangement. The script prints the temporary output directory. `bash tests/artwork.sh` regenerates the WebP images with ImageMagick and librsvg. With Sway installed, `bash tests/bar.sh` uses a separate headless compositor to exercise icon clicks, verify management stays in Relay and test stock restoration. Set `LATE=1` to simulate a missing initial registry and verify that Relay requests exactly one rescan. The harness does not enable Relay on your desktop.
+Run `omarchy plugin validate .` and `python3 -B -m unittest discover tests`. `node tests/test_geometry.js` checks the arrangement math. Run `bash tests/render.sh` for thirteen offscreen sample views and a run through dragging, nudging, typing, applying and undoing an arrangement. The script prints the temporary output directory. `bash tests/artwork.sh` regenerates the WebP images with ImageMagick and librsvg. `REVERT=1 bash tests/bar.sh` rejects a refresh rate through the real display backend. With Sway installed, `bash tests/bar.sh` uses a separate headless compositor to exercise icon clicks, verify management stays in Relay and test stock restoration. Set `LATE=1` to simulate a missing initial registry and verify that Relay requests exactly one rescan. The harness does not enable Relay on your desktop.
 
 <p align="center"><sub><a href="https://github.com/Foxems/omarchy-plugins">Omarchy Plugins by Foxems</a> · MIT · Built on Omarchy</sub></p>

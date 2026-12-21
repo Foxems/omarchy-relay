@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.plugins.bar as Stock
 import qs.Commons
 
@@ -80,10 +81,29 @@ Item {
   function endTrial(keep) {
     const last = trial;
     trial = null;
-    if (last && !keep)
-      Quickshell.execDetached(["bash", "-c", 'omarchy-hyprland-monitor-resolution --monitor "$1" "$2"; omarchy-hyprland-monitor-scaling --monitor "$1" "$3"; omarchy-hyprland-monitor-layout "${@:4}"', "relay", last.name, last.previous, last.scale, ...last.places]);
+    if (!last || keep)
+      return;
+    restoring = true;
+    // Its own session, so unloading Relay can't stop it halfway.
+    restore.command = ["setsid", "--fork", "--wait", ...revertCommand(last)];
+    restore.running = true;
   }
-  Component.onDestruction: endTrial(false)
+  function revertCommand(last) {
+    return ["bash", "-c", 'omarchy-hyprland-monitor-resolution --monitor "$1" "$2"; omarchy-hyprland-monitor-scaling --monitor "$1" "$3"; omarchy-hyprland-monitor-layout "${@:4}"', "relay", last.name, last.previous, last.scale, ...last.places];
+  }
+  // Open panels re-read the screens on restored. Until they have, a new
+  // choice would remember the rejected mode as the one to go back to.
+  property bool restoring: false
+  signal restored()
+  Process {
+    id: restore
+    onExited: {
+      host.restored();
+      restoredTimer.restart();
+    }
+  }
+  Timer { id: restoredTimer; interval: 700; onTriggered: host.restoring = false }
+  Component.onDestruction: if (trial) Quickshell.execDetached(revertCommand(trial))
   Timer {
     interval: 1000
     repeat: true

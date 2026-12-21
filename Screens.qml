@@ -12,7 +12,7 @@ Column {
   readonly property var hardware: api.displays.find(d => d.name === current?.name)
   readonly property var logical: api.shownRects.find(d => d.name === current?.name)
   readonly property var trial: relay.trial
-  readonly property bool locked: !!api.actionBusy || !!trial
+  readonly property bool locked: !!api.actionBusy || !!trial || !!relay.restoring
   spacing: Style.space(10)
   function pretty(mode) {
     const [size, rate] = mode.split("@");
@@ -25,6 +25,11 @@ Column {
   Component.onCompleted: {
     api.selectedName = "";
     api.refresh();
+  }
+  Connections {
+    target: screens.relay
+    // Unlike refresh(), this also repeats a read that began too early.
+    function onRestored() { api.runNextAction(); }
   }
   Timer {
     interval: screens.trial ? 1500 : 5000
@@ -61,7 +66,7 @@ Column {
           font.pixelSize: Style.font.bodySmall
         }
       }
-      Key { text: page.t("revert"); onClicked: relay.endTrial(false) }
+      Key { text: page.t("revert"); enabled: !api.actionBusy; onClicked: relay.endTrial(false) }
       Key { text: page.t("keep"); bordered: true; onClicked: relay.endTrial(true) }
     }
   }

@@ -73,7 +73,48 @@ ShellRoot {
               }))
         }
       };
-      checks.start();
+      (Quickshell.env("REVERT") === "1" ? revert : checks).start();
+    }
+  }
+  function find(item, text) {
+    if (item.visible && item.text === text && item.click) return item;
+    for (const child of item.children) {
+      const found = find(child, text);
+      if (found) return found;
+    }
+    return null;
+  }
+  function rateShown() {
+    const rates = ["60", "120", "180"].filter(r => find(slotOf("omarchy.monitor").dashboard, r)?.selected);
+    return rates.join();
+  }
+  function slotOf(id) { return bar.surface.findPanelWidget(id); }
+  property int beat: 0
+  // Reject a mode and the panel must show the old one well before its poll.
+  Timer {
+    id: revert
+    repeat: true
+    interval: 1200
+    onTriggered: {
+      const slot = slotOf("omarchy.monitor");
+      if (app.beat === 0) slot.toggle();
+      if (app.beat === 1) {
+        if (app.rateShown() !== "180") console.warn("Initial rate:", app.rateShown());
+        app.find(slot.dashboard, "120").click();
+      }
+      if (app.beat === 2) {
+        if (app.rateShown() !== "120" || !bar.trial) console.warn("Trial rate:", app.rateShown());
+        app.find(slot.dashboard, "Revert").click();
+        if (!bar.restoring) console.warn("Unlocked while restoring");
+      }
+      if (app.beat === 3) {
+        if (app.rateShown() !== "180" || bar.restoring) console.warn("Rate after revert:", app.rateShown());
+        app.find(slot.dashboard, "120").click();
+        if (bar.trial?.previous !== "2560x1440@180.08") console.warn("Wrong previous mode:", bar.trial?.previous);
+        console.log("final");
+        Qt.quit();
+      }
+      app.beat++;
     }
   }
   property int step: 0

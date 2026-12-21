@@ -203,6 +203,9 @@ ShellRoot {
   property var sent: null
   property string attempted: ""
   function identify(list) {}
+  property bool restoring: false
+  signal restored()
+  function runNextAction() {}
   function selectDisplay(name) { current = segments.find(d => d.name === name); }
   function applyLayout(make) { sent = make(); shownRects = sent; }
   function setResolution(name, mode) { attempted = name + " " + mode; }
