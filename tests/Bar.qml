@@ -44,6 +44,10 @@ ShellRoot {
   function firstPartyServiceFor(id) {
     return null;
   }
+  function updateEntryInline(id, settings) {
+    mutateShellConfig(c => c.bar.layout.centerEnd = c.bar.layout.centerEnd.map(e => e.id === id ? Object.assign({}, settings, {id}) : e));
+    return true;
+  }
   function mutateShellConfig(cb) {
     const next = {
       bar: JSON.parse(JSON.stringify(bar.barConfig))
@@ -67,6 +71,11 @@ ShellRoot {
             {
               id: "omarchy.fixture"
             }
+          ],
+          centerEnd: [
+            {id: "omarchy.elsewhen", hour24: true, cities: [
+              {name: "Tokyo", zone: "Asia/Tokyo", lat: 35.68, lon: 139.69}, {name: "Dubai", zone: "Asia/Dubai", lat: 25.2, lon: 55.27}]},
+            {id: "omarchy.weather"}
           ],
           right: ["omarchy.bluetooth", "omarchy.agents", "omarchy.monitor", "omarchy.network", "omarchy.audio"].map(id => ({
                 id
@@ -123,7 +132,7 @@ ShellRoot {
     repeat: true
     interval: 420
     onTriggered: {
-      const ids = ["foxems.relay", "omarchy.media", "omarchy.network", "omarchy.bluetooth", "omarchy.monitor", "omarchy.agents", "omarchy.audio"];
+      const ids = ["foxems.relay", "omarchy.media", "omarchy.network", "omarchy.bluetooth", "omarchy.monitor", "omarchy.agents", "omarchy.audio", "omarchy.weather", "omarchy.elsewhen"];
       if (app.step === 0) {
         const geometry = bar.debugBarGeometry();
         console.log("geometry", JSON.stringify(geometry));
@@ -166,17 +175,35 @@ ShellRoot {
         bar.trialLeft = 1;
         bar.identify([{name: "HEADLESS-1", title: "Studio Display"}]);
       }
-      if (app.step === 7) {
+      if (app.step === 9) {
+        const sky = slotOf("omarchy.weather"), world = slotOf("omarchy.elsewhen");
+        if (!sky.sideLabel.startsWith("8°"))
+          console.warn("Bar temperature:", sky.sideLabel);
+        if (!sky.hint.includes("Prague") || !world.hint.includes("Tokyo"))
+          console.warn("Bar hints:", sky.hint, world.hint);
+        bar.save("clockPin", "Tokyo|Asia/Tokyo");
+        if (!/^\d\d:\d\d$/.test(world.sideLabel)) console.warn("Pinned city:", world.sideLabel);
+        sky.backend.saveUnit("imperial");
+        world.backend.setZones(world.backend.zones.slice().reverse());
+      }
+      if (app.step === 10) {
+        const sky = slotOf("omarchy.weather"), world = slotOf("omarchy.elsewhen");
+        if (!sky.backend.forecast?.hours.length) console.warn("Forecast didn't load");
+        if (sky.sideLabel !== "46°") console.warn("Units not saved:", sky.sideLabel);
+        if (bar.barConfig.layout.centerEnd[0].cities[0].name !== "Dubai" || world.backend.zones[0].label !== "Dubai")
+          console.warn("City order not saved");
+      }
+      if (app.step === 9) {
         if (bar.trial)
           console.warn("Unconfirmed mode was kept");
         bar.save("network", false);
       }
-      if (app.step === 8) {
+      if (app.step === 10) {
         if (bar.uses("network") || bar.surface.findPanelWidget("omarchy.network") instanceof Slot)
           console.warn("toggle failed");
         bar.save("all", true);
       }
-      if (app.step === 9) {
+      if (app.step === 11) {
         console.log("final", JSON.stringify(bar.debugBarGeometry()));
         Qt.quit();
       }

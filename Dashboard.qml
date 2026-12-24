@@ -63,7 +63,7 @@ FocusScope {
   }
   Keys.onEscapePressed: {
     if (details) details = false;
-    else host.close();
+    else if (!view.item?.back?.()) host.close();
   }
   Connections {
     target: page.Window.window
@@ -229,7 +229,9 @@ FocusScope {
             agents: agents,
             bluetooth: radio,
             network: network,
-            monitor: monitor
+            monitor: monitor,
+            weather: sky,
+            elsewhen: clocks
           })[kind] || null
         onLoaded: scroll.contentY = 0
       }
@@ -252,6 +254,14 @@ FocusScope {
   Component {
     id: mixer
     Mixer { page: pageRoot }
+  }
+  Component {
+    id: sky
+    WeatherPage { page: pageRoot }
+  }
+  Component {
+    id: clocks
+    ClockPage { page: pageRoot }
   }
   readonly property var pageRoot: page
   Component {
@@ -292,10 +302,10 @@ FocusScope {
       Detail { text: t("panelsHint"); wrapMode: Text.Wrap }
       Section { title: t("preferences") }
       Repeater {
-        model: ["appIcons", "bits", "hideName", "exact", "autoQuota"]
+        model: ["weatherTemp", "appIcons", "bits", "hideName", "exact", "autoQuota"]
         Line {
           required property string modelData
-          readonly property bool activeOption: relay.options[modelData] ?? (modelData === "appIcons")
+          readonly property bool activeOption: relay.options[modelData] ?? ["appIcons", "weatherTemp"].includes(modelData)
           Ink {
             Layout.fillWidth: true
             text: t(modelData)

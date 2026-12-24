@@ -2,13 +2,15 @@ import QtQuick
 import QtTest
 import Quickshell
 import qs.Commons as C
+import qs.plugins.panels.elsewhen as Elsewhen
 import "plugin"
+import "plugin/Forecast.js" as Forecast
 
 ShellRoot {
   id: mock
   C.Translations { id: strings; directory: Qt.resolvedUrl("plugin/i18n") }
-  property var keys: ["bluetooth", "audio", "media", "network", "monitor", "agents"]
-  property var icons: ["󰂯", "󰕾", "󰎆", "󰖩", "󰍹", "󱚣"]
+  property var keys: ["bluetooth", "audio", "media", "network", "monitor", "agents", "weather", "elsewhen"]
+  property var icons: ["󰂯", "󰕾", "󰎆", "󰖩", "󰍹", "󱚣", "󰖕", "󰇧"]
   property var options: ({})
   function uses(k) {
     return k !== "monitor";
@@ -17,7 +19,7 @@ ShellRoot {
     return true;
   }
   property var relay: mock
-  property var backend: kind === "relay" || kind === "media" ? null : kind === "network" ? ({
+  property var backend: kind === "relay" || kind === "media" ? null : kind === "weather" ? air : kind === "elsewhen" ? world : kind === "network" ? ({
       kind: "ethernet",
       signalStrength: -1,
       connectedWifiNetwork: {name: "Studio", signalStrength: .73},
@@ -37,9 +39,128 @@ ShellRoot {
     }) : mock
   property var media: mock
   property bool quick: true
-  property int idx: 0
-  property string kind: ["relay", ...keys, "agents", "agents", "network", "monitor", "audio", "bluetooth"][idx]
-  property string shot: ["relay", ...keys, "tokens", "accounts", "connections", "layout", "devices", "manage"][idx]
+  property int idx: Number(Quickshell.env("FIRST") || 0)
+  readonly property int last: Number(Quickshell.env("LAST") || shots.length - 1)
+  readonly property var shots: ["relay", ...keys.slice(0, 6), "tokens", "accounts", "connections", "layout", "devices", "manage",
+    "weather", "location", "clock", "cities", "globe"]
+  property string kind: ({tokens: "agents", accounts: "agents", connections: "network", layout: "monitor", devices: "audio", manage: "bluetooth",
+    location: "weather", clock: "elsewhen", cities: "elsewhen", globe: "elsewhen"})[shot] || shot
+  property string shot: shots[idx]
+  readonly property bool wantsDetails: ["accounts", "connections", "layout", "devices", "manage", "location", "cities"].includes(shot)
+  function save(key, value) { options = Object.assign({}, options, {[key]: value}); }
+  QtObject {
+    id: air
+    readonly property var raw: {
+      const hour = i => "2026-12-" + (24 + Math.floor((17 + i) / 24)) + "T" + String((17 + i) % 24).padStart(2, "0") + ":00";
+      const list = Array.from({length: 25}, (_, i) => i);
+      return {
+        current: {time: "2026-12-24T17:30", temperature_2m: 7.5, apparent_temperature: 4.8, relative_humidity_2m: 82, wind_speed_10m: 9.3,
+          wind_direction_10m: 254, wind_gusts_10m: 19.4, pressure_msl: 1017.2, weather_code: 1, is_day: 0},
+        hourly: {
+          time: list.map(hour), temperature_2m: list.map(i => 6.4 + 2.6 * Math.cos((i - 21) / 24 * 2 * Math.PI) + (i % 5) * .15),
+          precipitation_probability: list.map(i => [0, 3, 8, 24, 55, 72, 84, 78, 61, 38, 20, 9, 4, 2, 0, 0, 5, 12, 18, 10, 4, 0, 0, 0, 0][i]),
+          weather_code: list.map(i => i < 3 ? 2 : i < 9 ? 61 : i < 14 ? 3 : 1), is_day: list.map(i => i > 14 && i < 24 ? 1 : 0)
+        },
+        daily: {
+          time: [24, 25, 26, 27, 28, 29, 30].map(d => "2026-12-" + d), weather_code: [80, 61, 3, 71, 73, 2, 0],
+          temperature_2m_max: [8.7, 8.3, 6.1, 2.2, .8, 3.3, 5], temperature_2m_min: [4.3, 3.6, 1.3, -2.7, -5.1, -3.8, -1.3],
+          precipitation_probability_max: [84, 78, 23, 67, 74, 8, 0], uv_index_max: [.95, .7, .35, .75, 1.2, 1.1, .9],
+          sunrise: Array(7).fill("2026-12-24T07:59"), sunset: Array(7).fill("2026-12-24T16:03")
+        }
+      };
+    }
+    property var forecast: Forecast.parse(JSON.stringify(raw))
+    property string forecastFor: "here"
+    property string forecastUrl: "here"
+    property double forecastAt: new Date(2026, 11, 24, 17, 32).getTime()
+    property bool forecastFailed: false
+    property bool loadingForecast: false
+    property var current: null
+    property string label: ""
+    property bool useImperial: false
+    property string reportLocation: "Prague"
+    property bool autoLocation: false
+    property string reportFeels: ""
+    property string openMeteoUserAgent: "test"
+    property var picked: null
+    property string unit: ""
+    function setting(name, fallback) { return name === "unit" ? unit : fallback; }
+    function saveUnit(u) { unit = u; useImperial = u === "imperial"; }
+    function refresh() {}
+    function loadForecast(force) {}
+    function pickSuggestion(place) { picked = place; }
+    function clearLocation() { autoLocation = true; }
+  }
+  // The real panel's data on a clock that stands still.
+  Elsewhen.Panel {
+    id: world
+    visible: false
+    settings: ({hour24: true, units: "C", offsetMode: "home", cities: [
+      {name: "Prague", zone: "Europe/Prague", lat: 50.09, lon: 14.42}, {name: "Dubai", zone: "Asia/Dubai", lat: 25.2, lon: 55.27, people: ["Amira"]},
+      {name: "Tokyo", zone: "Asia/Tokyo", lat: 35.68, lon: 139.69}, {name: "Los Angeles", zone: "America/Los_Angeles", lat: 34.05, lon: -118.24},
+      {name: "New York", zone: "America/New_York", lat: 40.71, lon: -74.01}]})
+    function tick() {
+      nowMs = Date.UTC(2026, 11, 24, 16, 30);
+      localOffsetMinutes = 60;
+    }
+  }
+  function clocks() {
+    const start = world.zones.map(z => z.label);
+    const middle = () => world.scrubMinutes;
+    // Whole hours, the shared hour, and back to now with Escape.
+    press(page, "+1 h");
+    expect(middle(), 30, "Next hour");
+    press(page, "+1 h");
+    expect(middle(), 90, "Second hour");
+    if (!press(page, strings.t("best").arg("13:00–14:00").arg("4").arg("5"))) throw Error("Missing best hour");
+    expect(middle(), -270, "Best hour");
+    if (!hasText(page, "16:00") || !hasText(page, "21:00")) throw Error("Shifted times missing");
+    page.forceActiveFocus();
+    hands.keyClick(Qt.Key_Escape);
+    expect([middle(), quick], [0, true], "Escape");
+    page.details = true;
+    const down = tipped(page, strings.t("moveDown"));
+    down.click();
+    expect(world.zones.map(z => z.label), [start[1], start[0], ...start.slice(2)], "Reorder");
+    tipped(page, strings.t("pin")).click();
+    expect(options.clockPin, "Dubai|Asia/Dubai", "Pin");
+    tipped(page, strings.t("setHome")).click();
+    expect([world.localZone, world.homeCity], ["Europe/Prague", "Prague"], "Home moved without asking");
+    if (!hasText(page, strings.t("moveClock"))) throw Error("Missing time zone warning");
+    const count = world.zones.length;
+    tipped(page, strings.t("remove")).click();
+    expect(world.zones.length, count - 1, "Remove");
+    console.log("clocks ok");
+  }
+  function tipped(item, tip) {
+    if (item.visible && item.enabled && item.tip === tip && item.click) return item;
+    for (const child of item.children) {
+      const found = tipped(child, tip);
+      if (found) return found;
+    }
+    return null;
+  }
+  // Errors in a screenshot callback vanish otherwise.
+  function check(part) {
+    try {
+      part();
+    } catch (e) {
+      console.warn("Error: " + shot + ": " + e.message);
+      Qt.exit(1);
+    }
+  }
+  function skies() {
+    if (!hasText(page, strings.t("outlook.rain").arg("9:00 PM").arg("84"))) throw Error("Missing outlook");
+    air.forecastUrl = "elsewhere";
+    if (hasText(page, strings.t("nextWeek"))) throw Error("Old place's forecast still shown");
+    air.forecastUrl = "here";
+    page.details = true;
+    if (!press(page, "°F") || air.unit !== "imperial") throw Error("Units");
+    page.details = false;
+    if (!hasText(page, "46°")) throw Error("Fahrenheit");
+    air.saveUnit("");
+    console.log("skies ok");
+  }
   property bool layoutMovable: true
   function starred(p) { return p.providerName === "Codex"; }
   function defaultIdFor(p) { return p.providerName; }
@@ -323,6 +444,7 @@ ShellRoot {
     return item.children.some(child => press(child, text));
   }
   property bool history: false
+  property bool spun: false
   property bool pairing: false
   FloatingWindow {
     visible: true
@@ -345,6 +467,20 @@ ShellRoot {
       }
     }
     TestCase { id: hands; when: false }
+    // A failed check stops the sequence. Say where, and leave at once.
+    Timer {
+      interval: 4000
+      running: true
+      repeat: true
+      property int last: -1
+      onTriggered: {
+        if (last === mock.idx) {
+          console.warn("Error: stuck at " + mock.shot);
+          Qt.exit(1);
+        }
+        last = mock.idx;
+      }
+    }
     Timer {
       id: timer
       interval: 420
@@ -359,9 +495,16 @@ ShellRoot {
           timer.restart();
           return;
         }
-        if (mock.idx >= 8 && !page.details) {
+        if (mock.wantsDetails && !page.details) {
           if (!mock.press(page, strings.t(mock.kind + "More")) || !page.details)
             throw Error("Management tab did not switch: " + mock.kind);
+          timer.restart();
+          return;
+        }
+        if (mock.shot === "globe" && !mock.spun) {
+          mock.spun = mock.press(page, strings.t("globe"));
+          if (!mock.spun) throw Error("Missing globe");
+          timer.interval = 1500;
           timer.restart();
           return;
         }
@@ -388,12 +531,17 @@ ShellRoot {
             timer.restart();
             return;
           }
-          if (mock.shot === "layout") mock.arrangement();
+          if (mock.shot === "layout") mock.check(mock.arrangement);
           if (mock.idx === 7) {
             if (!mock.press(page, "12/12") || !mock.press(page, strings.t("exact")))
               throw Error("Token controls unavailable");
           }
-          if (mock.idx === 12) Qt.quit();
+          if (mock.shot === "weather") mock.check(mock.skies);
+          if (mock.shot === "globe") {
+            hands.keyClick(Qt.Key_Escape);
+            mock.check(mock.clocks);
+          }
+          if (mock.idx >= mock.last) Qt.quit();
           else {
             mock.quick = false;
             mock.idx++;

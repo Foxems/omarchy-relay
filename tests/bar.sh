@@ -33,6 +33,17 @@ STUB
   printf '#!/bin/bash\nsleep .2\necho "${3#*@}" >"$HOME/rate"\n' >"$work/bin/omarchy-hyprland-monitor-resolution"
   chmod +x "$work/bin/omarchy-monitor-state"
 fi
+# Weather without a network: a saved place and one canned answer.
+mkdir -p "$work/.local/state/omarchy/settings"
+echo '{"name":"Prague","latitude":50.09,"longitude":14.42,"country":"CZ"}' >"$work/.local/state/omarchy/settings/weather.json"
+cat > "$work/bin/curl" <<'STUB'
+#!/bin/bash
+[[ ${*: -1} == *v1/forecast* ]] || exit 0
+echo '{"current":{"time":"2026-12-24T17:30","temperature_2m":7.6,"apparent_temperature":5,"relative_humidity_2m":80,"wind_speed_10m":9,"weather_code":1,"is_day":0},
+"hourly":{"time":["2026-12-24T17:00","2026-12-24T18:00"],"temperature_2m":[7,6],"precipitation_probability":[0,60],"weather_code":[1,61],"is_day":[0,0]},
+"daily":{"time":["2026-12-24"],"temperature_2m_max":[9],"temperature_2m_min":[4],"weather_code":[61]}}'
+STUB
+chmod +x "$work/bin/curl"
 chmod +x "$work/bin/"omarchy-{shell,hyprland-monitor-{resolution,scaling,layout}}
 export PATH="$work/bin:$PATH"
 echo 'output * bg #101010 solid_color' >"$work/sway"

@@ -14,8 +14,10 @@ Item {
   property var barWidgetRegistry
   property var barConfig: ({})
   readonly property var options: barConfig.relay || {}
-  readonly property var keys: ["bluetooth", "audio", "media", "network", "monitor", "agents"]
-  readonly property var icons: ["󰂯", "󰕾", "󰎆", "󰖩", "󰍹", "󱚣"]
+  readonly property var keys: ["bluetooth", "audio", "media", "network", "monitor", "agents", "weather", "elsewhen"]
+  readonly property var icons: ["󰂯", "󰕾", "󰎆", "󰖩", "󰍹", "󱚣", "󰖕", "󰇧"]
+  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+  function t(key) { return strings.t(key); }
   function uses(key) {
     return options[key] !== false;
   }
