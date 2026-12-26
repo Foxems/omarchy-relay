@@ -176,6 +176,7 @@
   "weatherMore": "Location",
   "weatherHint": "Hourly & 7-day forecast",
   "weatherTemp": "Temperature in the bar",
+  "clockTime": "World clock time in the bar",
   "weatherWaiting": "Waiting for the forecast…",
   "weatherFailed": "Couldn't refresh the forecast.",
   "elsewhen": "World clock",

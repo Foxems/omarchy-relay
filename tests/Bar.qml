@@ -183,6 +183,10 @@ ShellRoot {
           console.warn("Bar hints:", sky.hint, world.hint);
         bar.save("clockPin", "Tokyo|Asia/Tokyo");
         if (!/^\d\d:\d\d$/.test(world.sideLabel)) console.warn("Pinned city:", world.sideLabel);
+        bar.save("clockTime", false);
+        if (world.sideLabel || world.pinned) console.warn("Time still in the bar:", world.sideLabel);
+        bar.save("clockTime", true);
+        if (!world.sideLabel) console.warn("Time didn't come back");
         sky.backend.saveUnit("imperial");
         world.backend.setZones(world.backend.zones.slice().reverse());
       }

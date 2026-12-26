@@ -37,7 +37,7 @@ Open the **three sliders** at the right end of the bar. Use the switch beside ea
   <a href="assets/relay.webp"><img src="assets/relay.webp" width="55%" alt="Eight panel choices and six preferences under the sliders icon"></a>
 </p>
 
-- **Preferences** controls the temperature in the bar, mixer icons, the initial network unit, Wi-Fi name privacy, exact token counts and extra quota checks. Settings live in `bar.relay` in `~/.config/omarchy/shell.json`.
+- **Preferences** controls the temperature and world clock time in the bar, mixer icons, the initial network unit, Wi-Fi name privacy, exact token counts and extra quota checks. Settings live in `bar.relay` in `~/.config/omarchy/shell.json`.
 - Bluetooth, Audio, Network, Displays, Agents, Weather and World clock use their original positions. If an icon is **Off bar**, put it back with e.g. `omarchy bar put omarchy.audio --section right`.
 - Music uses the existing media slot or appears beside the sliders if there wasn't one. Without a configured media slot, switching off Relay Music removes the added icon.
 - The two extra icons are temporary. To give Music a permanent position, place `omarchy.media` in your layout. Relay leaves other widgets and the dock in place.
@@ -132,7 +132,7 @@ The place is Omarchy’s own weather location. The bar icon keeps Omarchy’s re
 - The copy button puts the times and dates shown on your clipboard.
 - Click the small globe for Omarchy’s [spinnable globe](assets/globe.webp).
 
-[**Cities**](assets/cities.webp) adds, reorders and removes cities, names the people there and pins one city’s time to the bar. **I’m here** changes where home is. If that city is in another time zone it also changes this computer’s time zone, so Relay asks for a second click. Cities stay in Omarchy’s own world clock settings and are there if you switch back. Hover over the icon to read them without opening the panel. `@github` handles are looked up on GitHub, as in Omarchy’s panel.
+[**Cities**](assets/cities.webp) adds, reorders and removes cities, names the people there and pins one city’s time to the bar. If another widget already shows the time, switch off **World clock time in the bar** there or in Relay’s preferences; the icon stays. **I’m here** changes where home is. If that city is in another time zone it also changes this computer’s time zone, so Relay asks for a second click. Cities stay in Omarchy’s own world clock settings and are there if you switch back. Hover over the icon to read them without opening the panel. `@github` handles are looked up on GitHub, as in Omarchy’s panel.
 
 ## Restore
 

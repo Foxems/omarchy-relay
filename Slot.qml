@@ -236,7 +236,7 @@ BarWidget {
     }
   }
   readonly property var pinned: {
-    if (kind !== "elsewhen" || !backend || !relay.options.clockPin) return null;
+    if (kind !== "elsewhen" || !backend || !relay.options.clockPin || relay.options.clockTime === false) return null;
     const at = backend.zones.findIndex(z => Hours.key(z) === relay.options.clockPin);
     return at < 0 ? null : backend.clockRows[at];
   }

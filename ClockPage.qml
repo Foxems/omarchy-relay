@@ -336,6 +336,12 @@ Column {
   property int choice: 0
   property string editing: ""
   property string moving: ""
+  readonly property bool timeShown: relay.options.clockTime !== false && api.zones.some(z => Hours.key(z) === relay.options.clockPin)
+  // Switching the time off remembers its city for the next time.
+  function showTime(on, key) {
+    if (key) relay.save("clockPin", key);
+    relay.save("clockTime", on);
+  }
   readonly property var matches: page.details ? Hours.search(api.zoneOptions, api.placesFor(search.text), search.text, 7) : []
   function add(match) {
     if (!match) return;
@@ -404,7 +410,7 @@ Column {
       readonly property var zone: api.zones[index] || ({label: "", id: ""})
       readonly property string key: Hours.key(zone)
       readonly property bool isHome: key === Hours.key(api.homeZone)
-      readonly property bool pinned: relay.options.clockPin === key
+      readonly property bool pinned: clock.timeShown && relay.options.clockPin === key
       visible: page.details
       width: parent.width
       spacing: Style.space(4)
@@ -423,7 +429,7 @@ Column {
         }
         Key { glyph: true; text: "󰅃"; tip: page.t("moveUp"); enabled: city.index > 0; onClicked: api.setZones(Hours.move(api.zones, city.index, city.index - 1)) }
         Key { glyph: true; text: "󰅀"; tip: page.t("moveDown"); enabled: city.index < api.zones.length - 1; onClicked: api.setZones(Hours.move(api.zones, city.index, city.index + 1)) }
-        Key { glyph: true; text: city.pinned ? "󰐃" : "󰤱"; selected: city.pinned; tip: page.t(city.pinned ? "unpin" : "pin"); onClicked: relay.save("clockPin", city.pinned ? "" : city.key) }
+        Key { glyph: true; text: city.pinned ? "󰐃" : "󰤱"; selected: city.pinned; tip: page.t(city.pinned ? "unpin" : "pin"); onClicked: clock.showTime(!city.pinned, city.key) }
         Key { glyph: true; text: "󰗸"; selected: city.isHome || clock.moving === city.key; tip: page.t("setHome"); enabled: !city.isHome; opacity: 1; onClicked: clock.setHome(city.zone) }
         Key { glyph: true; text: "󰏫"; selected: clock.editing === city.key; tip: page.t("people"); onClicked: clock.editing = selected ? "" : city.key }
         Key { glyph: true; text: "󰅖"; tip: page.t("remove"); enabled: api.zones.length > 1; onClicked: api.removeCityAt(city.index) }
@@ -445,6 +451,19 @@ Column {
     }
   }
   Section { visible: page.details; title: page.t("preferences") }
+  RowLayout {
+    visible: page.details
+    width: parent.width
+    Ink { Layout.fillWidth: true; text: page.t("clockTime") }
+    Lever {
+      label: page.t("clockTime")
+      checked: clock.timeShown
+      onToggled: {
+        const known = api.zones.some(z => Hours.key(z) === relay.options.clockPin);
+        clock.showTime(!clock.timeShown, known ? "" : Hours.key(api.zones[0]));
+      }
+    }
+  }
   component Choice: RowLayout {
     id: choice
     property string label

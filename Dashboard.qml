@@ -302,10 +302,12 @@ FocusScope {
       Detail { text: t("panelsHint"); wrapMode: Text.Wrap }
       Section { title: t("preferences") }
       Repeater {
-        model: ["weatherTemp", "appIcons", "bits", "hideName", "exact", "autoQuota"]
+        model: ["weatherTemp", "clockTime", "appIcons", "bits", "hideName", "exact", "autoQuota"]
         Line {
           required property string modelData
-          readonly property bool activeOption: relay.options[modelData] ?? ["appIcons", "weatherTemp"].includes(modelData)
+          readonly property bool activeOption: relay.options[modelData] ?? ["appIcons", "weatherTemp", "clockTime"].includes(modelData)
+          // Without a chosen city there is no time to switch off.
+          visible: modelData !== "clockTime" || !!relay.options.clockPin
           Ink {
             Layout.fillWidth: true
             text: t(modelData)

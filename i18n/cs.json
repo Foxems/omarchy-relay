@@ -176,6 +176,7 @@
   "weatherMore": "Místo",
   "weatherHint": "Předpověď po hodinách a na 7 dní",
   "weatherTemp": "Teplota na liště",
+  "clockTime": "Světový čas na liště",
   "weatherWaiting": "Čeká se na předpověď…",
   "weatherFailed": "Předpověď se nepodařilo obnovit.",
   "elsewhen": "Světový čas",

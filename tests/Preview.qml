@@ -124,6 +124,13 @@ ShellRoot {
     expect(world.zones.map(z => z.label), [start[1], start[0], ...start.slice(2)], "Reorder");
     tipped(page, strings.t("pin")).click();
     expect(options.clockPin, "Dubai|Asia/Dubai", "Pin");
+    tipped(page, strings.t("unpin")).click();
+    expect([options.clockTime, options.clockPin], [false, "Dubai|Asia/Dubai"], "Unpin");
+    if (tipped(page, strings.t("unpin"))) throw Error("Pin still lit");
+    labelled(page, strings.t("clockTime")).toggled();
+    expect(options.clockTime, true, "Time on");
+    labelled(page, strings.t("clockTime")).toggled();
+    expect(options.clockTime, false, "Time off");
     tipped(page, strings.t("setHome")).click();
     expect([world.localZone, world.homeCity], ["Europe/Prague", "Prague"], "Home moved without asking");
     if (!hasText(page, strings.t("moveClock"))) throw Error("Missing time zone warning");
@@ -131,6 +138,14 @@ ShellRoot {
     tipped(page, strings.t("remove")).click();
     expect(world.zones.length, count - 1, "Remove");
     console.log("clocks ok");
+  }
+  function labelled(item, label) {
+    if (item.visible && item.label === label && item.toggled) return item;
+    for (const child of item.children) {
+      const found = labelled(child, label);
+      if (found) return found;
+    }
+    return null;
   }
   function tipped(item, tip) {
     if (item.visible && item.enabled && item.tip === tip && item.click) return item;
