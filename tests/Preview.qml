@@ -19,7 +19,39 @@ ShellRoot {
     return true;
   }
   property var relay: mock
-  property var backend: kind === "relay" || kind === "media" ? null : kind === "weather" ? air : kind === "elsewhen" ? world : kind === "network" ? ({
+  function on(k) { return options[k] ?? ["appIcons", "weatherTemp", "clockTime", "rainBar", "trackTitle", "agentLow"].includes(k); }
+  readonly property double now: new Date(2026, 11, 24, 17, 30).getTime()
+  property bool hour24: true
+  function clockOf(hour, minute) { return String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0"); }
+  function hourOf(stamp, brief) { return stamp.slice(11, brief ? 13 : 16); }
+  property string opened: ""
+  function openPanel(key) { opened = key; }
+  function opens(key) { return true; }
+  function panelOf(key) { return key === "media" ? null : mock; }
+  function backendOf(key) { return key === "weather" ? air : key === "elsewhen" ? world : key === "network" ? wires : key === "media" ? null : mock; }
+  property bool enabled: false
+  property bool doNotDisturb: false
+  property bool stayAwake: true
+  function setNightlight(v) { enabled = v; }
+  function setDoNotDisturb(v) { doNotDisturb = v; }
+  function setIdleEnabled(v) { stayAwake = !v; }
+  function service(id) { return mock; }
+  readonly property var sky: ({hours: air.forecast.hours, soon: Forecast.soon(air.forecast.hours, 6)})
+  function toggleOutputMute() { outputMuted = !outputMuted; }
+  function setOutputVolume(v) { outputVolume = v; }
+  function setDisplayBrightness(name, v) { currentBrightness = v; }
+  QtObject {
+    id: trafficLog
+    property int watchers: 0
+    readonly property int span: 60000
+    readonly property var history: {
+      const log = {rx: 23948270010, tx: 3516812440, time: 60000, points: samples.map((p, i) => ({time: i * 60000 / 35, down: p[0], up: p[1]}))};
+      return {enp4s0: log, wlan0: log};
+    }
+  }
+  property alias traffic: trafficLog
+  property var backend: kind === "relay" || kind === "media" ? null : kind === "weather" ? air : kind === "elsewhen" ? world : kind === "network" ? wires : mock
+  readonly property var wires: ({
       kind: "ethernet",
       signalStrength: -1,
       connectedWifiNetwork: {name: "Studio", signalStrength: .73},
@@ -35,18 +67,20 @@ ShellRoot {
       wifiIconFor: () => "󰤨",
       canForgetNetwork: n => n.known,
       requiresCredentials: () => true,
-      wifiNetworks: [{ssid: "Studio 5G", signal: 92, known: true}, {ssid: "Garden", signal: 71}, {ssid: "Guest", signal: 47}]
-    }) : mock
+      wifiNetworks: [{ssid: "Studio 5G", signal: 92, known: true}, {ssid: "Garden", signal: 71}, {ssid: "Guest", signal: 47}],
+      internetPingLatency: 12,
+      internetPingPacketLoss: 0
+    })
   property var media: mock
   property bool quick: true
   property int idx: Number(Quickshell.env("FIRST") || 0)
   readonly property int last: Number(Quickshell.env("LAST") || shots.length - 1)
-  readonly property var shots: ["relay", ...keys.slice(0, 6), "tokens", "accounts", "connections", "layout", "devices", "manage",
-    "weather", "location", "clock", "cities", "globe"]
-  property string kind: ({tokens: "agents", accounts: "agents", connections: "network", layout: "monitor", devices: "audio", manage: "bluetooth",
+  readonly property var shots: ["home", ...keys.slice(0, 6), "tokens", "accounts", "connections", "layout", "devices", "manage",
+    "weather", "location", "clock", "cities", "globe", "settings"]
+  property string kind: ({home: "relay", settings: "relay", tokens: "agents", accounts: "agents", connections: "network", layout: "monitor", devices: "audio", manage: "bluetooth",
     location: "weather", clock: "elsewhen", cities: "elsewhen", globe: "elsewhen"})[shot] || shot
   property string shot: shots[idx]
-  readonly property bool wantsDetails: ["accounts", "connections", "layout", "devices", "manage", "location", "cities"].includes(shot)
+  readonly property bool wantsDetails: ["accounts", "connections", "layout", "devices", "manage", "location", "cities", "settings"].includes(shot)
   function save(key, value) { options = Object.assign({}, options, {[key]: value}); }
   QtObject {
     id: air
@@ -80,6 +114,7 @@ ShellRoot {
     property bool useImperial: false
     property string reportLocation: "Prague"
     property bool autoLocation: false
+    property string reportTempNum: "8"
     property string reportFeels: ""
     property string openMeteoUserAgent: "test"
     property var picked: null
@@ -119,17 +154,25 @@ ShellRoot {
     hands.keyClick(Qt.Key_Escape);
     expect([middle(), quick], [0, true], "Escape");
     page.details = true;
-    const down = tipped(page, strings.t("moveDown"));
-    down.click();
+    // Drag the first city past the third, and bring it back up with the keyboard.
+    hands.wait(60);
+    const grip = named(page, "grip-" + start[0]), y = grip.height / 2;
+    hands.mousePress(grip, 9, y);
+    hands.mouseMove(grip, 9, y + 20);
+    hands.mouseMove(grip, 9, y + 75);
+    hands.mouseRelease(grip, 9, y + 75);
+    expect(world.zones.map(z => z.label), [start[1], start[2], start[0], ...start.slice(3)], "Drag");
+    named(page, "grip-" + start[0]).forceActiveFocus();
+    hands.keyClick(Qt.Key_Up);
     expect(world.zones.map(z => z.label), [start[1], start[0], ...start.slice(2)], "Reorder");
     tipped(page, strings.t("pin")).click();
     expect(options.clockPin, "Dubai|Asia/Dubai", "Pin");
     tipped(page, strings.t("unpin")).click();
     expect([options.clockTime, options.clockPin], [false, "Dubai|Asia/Dubai"], "Unpin");
     if (tipped(page, strings.t("unpin"))) throw Error("Pin still lit");
-    labelled(page, strings.t("clockTime")).toggled();
+    labelled(page, strings.t("timeInBar")).toggled();
     expect(options.clockTime, true, "Time on");
-    labelled(page, strings.t("clockTime")).toggled();
+    labelled(page, strings.t("timeInBar")).toggled();
     expect(options.clockTime, false, "Time off");
     tipped(page, strings.t("setHome")).click();
     expect([world.localZone, world.homeCity], ["Europe/Prague", "Prague"], "Home moved without asking");
@@ -164,8 +207,49 @@ ShellRoot {
       Qt.exit(1);
     }
   }
+  function rail(item, label) {
+    if (item.visible && item.turn && item.Accessible.name === label) return item;
+    for (const child of item.children) {
+      const found = rail(child, label);
+      if (found) return found;
+    }
+    return null;
+  }
+  // STATES=1 also saves what only shows up under the pointer or when unfolded.
+  property bool posed: false
+  function states() {
+    if (posed) return posed = false;
+    const at = {cities: () => hands.mouseMove(named(page, "grip-Tokyo"), 120, 22), weather: () => press(page, strings.t("moreWeather")),
+      network: () => hands.mouseMove(page, 200, 165)}[shot];
+    if (!at) return false;
+    at();
+    hands.wait(300);
+    page.parent.grabToImage(result => {
+      result.saveToFile(Quickshell.env("SHOTS") + "/" + shot + "-state.png");
+      posed = true;
+      timer.restart();
+    });
+    return true;
+  }
+  function hub() {
+    // The wheel moves a slider and leaves its binding alone.
+    const loud = rail(page, strings.t("mute"));
+    loud.turn(120);
+    expect(Math.round(outputVolume * 100), 47, "Wheel");
+    outputVolume = .3;
+    expect(Math.round(loud.value), 30, "Slider binding");
+    outputVolume = .42;
+    press(page, strings.t("nightLight"));
+    press(page, strings.t("stayAwake"));
+    expect([enabled, stayAwake], [true, false], "Switches");
+    press(page, strings.t("agents"));
+    expect(opened, "agents", "Open panel");
+    enabled = false;
+    stayAwake = true;
+    console.log("home ok");
+  }
   function skies() {
-    if (!hasText(page, strings.t("outlook.rain").arg("9:00 PM").arg("84"))) throw Error("Missing outlook");
+    if (!hasText(page, strings.t("outlook.rain").arg("21:00").arg("84"))) throw Error("Missing outlook");
     air.forecastUrl = "elsewhere";
     if (hasText(page, strings.t("nextWeek"))) throw Error("Old place's forecast still shown");
     air.forecastUrl = "here";
@@ -369,7 +453,7 @@ ShellRoot {
       todayPrompts: 83,
       recentDays: recent([12, 7, 18, 21, 6, 15, 24.382875]),
       tierLabel: "Pro",
-      limits: [w("Session", .27, 3.2), w("Weekly", .61, 64)]
+      limits: [w("Session", .27, 3.2), w("Weekly (7-day)", .61, 64)]
     },
     {
       providerName: "Devin",
@@ -504,6 +588,7 @@ ShellRoot {
         if (mock.idx === 4 && mock.dualLink) {
           if (mock.speedActive) throw Error("Speed test survived navigation");
           mock.quick = false;
+          page.held = false;
           mock.dualLink = false;
           mock.idx++;
           mock.quick = true;
@@ -511,7 +596,7 @@ ShellRoot {
           return;
         }
         if (mock.wantsDetails && !page.details) {
-          if (!mock.press(page, strings.t(mock.kind + "More")) || !page.details)
+          if (!(mock.kind === "relay" ? tipped(page, strings.t("relayMore")).click() ?? true : mock.press(page, strings.t(mock.kind + "More"))) || !page.details)
             throw Error("Management tab did not switch: " + mock.kind);
           timer.restart();
           return;
@@ -537,15 +622,17 @@ ShellRoot {
         }
         page.parent.grabToImage(result => {
           result.saveToFile(Quickshell.env("SHOTS") + "/" + mock.shot + ".png");
+          if (Quickshell.env("STATES") && mock.states()) return;
           if (mock.idx === 4) {
             mock.dualLink = true;
-            if (!mock.press(page, "Wi-Fi") || !mock.hasText(page, "73%"))
+            if (!mock.press(page, strings.t("networkMore")) || !mock.press(page, "Wi-Fi") || !mock.hasText(page, "73%"))
               throw Error("Secondary Wi-Fi strength missing");
-            if (!mock.press(page, strings.t("speed")) || !mock.speedActive || !mock.press(page, strings.t("networkMore")))
+            if (!mock.press(page, strings.t("speed")) || !mock.speedActive || !mock.press(page, strings.t("overview")))
               throw Error("Network tool controls unavailable");
             timer.restart();
             return;
           }
+          if (mock.shot === "home") mock.check(mock.hub);
           if (mock.shot === "layout") mock.check(mock.arrangement);
           if (mock.idx === 7) {
             if (!mock.press(page, "12/12") || !mock.press(page, strings.t("exact")))
@@ -559,6 +646,7 @@ ShellRoot {
           if (mock.idx >= mock.last) Qt.quit();
           else {
             mock.quick = false;
+            page.held = false;
             mock.idx++;
             mock.quick = true;
             timer.restart();

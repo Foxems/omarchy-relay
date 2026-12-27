@@ -147,15 +147,28 @@ ShellRoot {
         if (!bar.isBarWidgetOpen(last))
           console.warn("Not open:", last);
         const slot = bar.surface.findPanelWidget(last);
-        if (slot.backend && !slot.dashboard?.details && !app.checking) {
+        if (last === "foxems.relay" && app.visit < 2) {
+          if (app.visit === 0) slot.visit("bluetooth");
+          else {
+            if (slot.dashboard.kind !== "bluetooth" || !slot.dashboard.api || !app.find(slot.dashboard, slot.dashboard.t("bluetoothMore")))
+              console.warn("Bluetooth didn't open inside Home");
+            slot.dashboard.back();
+            if (slot.dashboard.kind !== "relay" || !slot.quick) console.warn("Back didn't return to Home");
+            if (app.find(slot.dashboard, slot.dashboard.t("overview"))) console.warn("Bluetooth's tabs stayed on Home");
+          }
+          app.visit++;
+          return;
+        }
+        if (hasPages(last) && slot.backend && !slot.dashboard?.details && !app.checking) {
           app.checking = true;
           slot.dashboard.details = true;
           return;
         }
-        if (slot.backend && (!slot.dashboard?.details || slot.backend.opened || !slot.quick))
+        if (hasPages(last) && slot.backend && (!slot.dashboard?.details || slot.backend.opened || !slot.quick))
           console.warn("Escaped Relay:", last);
         app.checking = false;
         bar.hideBarWidget(last);
+        if (slot.dashboard && !slot.dashboard.held) console.warn("Content gone before the panel faded:", last);
       }
       if (app.step < ids.length) {
         const id = ids[app.step];
@@ -176,6 +189,7 @@ ShellRoot {
         bar.identify([{name: "HEADLESS-1", title: "Studio Display"}]);
       }
       if (app.step === 9) {
+        if (!Object.values(bar.traffic.history).some(i => i.points.length > 1)) console.warn("No traffic history");
         const sky = slotOf("omarchy.weather"), world = slotOf("omarchy.elsewhen");
         if (!sky.sideLabel.startsWith("8°"))
           console.warn("Bar temperature:", sky.sideLabel);
@@ -193,7 +207,9 @@ ShellRoot {
       if (app.step === 10) {
         const sky = slotOf("omarchy.weather"), world = slotOf("omarchy.elsewhen");
         if (!sky.backend.forecast?.hours.length) console.warn("Forecast didn't load");
-        if (sky.sideLabel !== "46°") console.warn("Units not saved:", sky.sideLabel);
+        if (!sky.sideLabel.includes("18:00")) console.warn("Coming rain not in the bar:", sky.sideLabel);
+        if (sky.dashboard.held || sky.dashboard.details) console.warn("Closed panel kept its content");
+        if (!sky.sideLabel.startsWith("46°")) console.warn("Units not saved:", sky.sideLabel);
         if (bar.barConfig.layout.centerEnd[0].cities[0].name !== "Dubai" || world.backend.zones[0].label !== "Dubai")
           console.warn("City order not saved");
       }
@@ -214,5 +230,7 @@ ShellRoot {
       app.step++;
     }
   }
+  property int visit: 0
+  function hasPages(id) { return id !== "foxems.relay"; }
   property bool checking: false
 }

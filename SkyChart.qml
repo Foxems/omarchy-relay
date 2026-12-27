@@ -34,8 +34,8 @@ FocusScope {
     id: plot
     width: parent.width
     height: Style.space(84)
-    readonly property color tone: page.warning
-    readonly property color rain: page.blue
+    readonly property color tone: page.sun
+    readonly property color rain: page.rain
     readonly property color grid: page.line
     readonly property var source: chart.hours
     onSourceChanged: requestPaint()
@@ -79,7 +79,7 @@ FocusScope {
       width: Style.space(8)
       height: width
       radius: width / 2
-      color: page.warning
+      color: page.sun
       border.color: C.Color.popups.background
       border.width: Math.max(1, Style.space(1))
       x: chart.xOf(chart.active) - width / 2

@@ -19,8 +19,6 @@ Column {
   readonly property var days: report?.days || []
   readonly property var code: now ? now.code : basic?.openMeteoWeatherCode
   readonly property bool night: now ? now.night : Number(basic?.isDay ?? 1) === 0
-  readonly property var locale: Qt.locale(C.I18n.formatLocale)
-  readonly property bool clock24: !/a/i.test(locale.timeFormat(Locale.ShortFormat).replace(/'[^']*'/g, ""))
   spacing: Style.space(10)
 
   function degrees(celsius) {
@@ -29,29 +27,17 @@ Column {
   function speed(kmh) {
     return kmh === null ? "—" : api.useImperial ? page.num(Math.round(kmh * .621371)) + " mph" : page.num(Math.round(kmh)) + " km/h";
   }
-  function moment(stamp) {
-    return new Date(2000, 0, 1, Number(stamp.slice(11, 13)), Number(stamp.slice(14, 16)));
-  }
-  // Monospaced fonts draw the narrow space before AM too narrow to see.
-  function short(date) {
-    return date.toLocaleTimeString(locale, Locale.ShortFormat).replace(/\u202f/g, " ");
-  }
-  function time(stamp) {
-    return stamp ? short(moment(stamp)) : "—";
-  }
-  function hourOf(stamp) {
-    return moment(stamp).toLocaleTimeString(locale, clock24 ? "HH" : "h AP");
+  function time(stamp) { return stamp ? relay.hourOf(stamp) : "—"; }
+  function stampOf(ms) {
+    const d = new Date(ms);
+    return relay.clockOf(d.getHours(), d.getMinutes());
   }
   function dayName(date, index) {
     const [y, m, d] = date.split("-").map(Number);
-    const name = locale.standaloneDayName(new Date(y, m - 1, d).getDay(), Locale.LongFormat);
+    const name = Qt.locale(C.I18n.formatLocale).standaloneDayName(new Date(y, m - 1, d).getDay(), Locale.LongFormat);
     return index === 0 ? page.t("todayShort") : name.charAt(0).toUpperCase() + name.slice(1);
   }
-  function tone(code, night) {
-    const kind = Forecast.kind(code);
-    if (kind === "clear" || kind === "partly") return night ? page.purple : page.warning;
-    return ({storm: page.purple, snow: page.download, sleet: page.download, drizzle: page.blue, rain: page.blue, pouring: page.blue})[kind] || page.dim;
-  }
+  property bool more: false
   readonly property string outlook: {
     const next = Forecast.outlook(hours);
     if (next.state === "rain" || next.state === "snow") return page.t("outlook." + next.state).arg(time(next.time)).arg(page.num(next.chance));
@@ -89,7 +75,7 @@ Column {
     spacing: Style.space(14)
     Ink {
       text: weather.code !== undefined && weather.code !== null ? Forecast.icon(weather.code, weather.night) : api.label || "󰨹"
-      color: weather.tone(weather.code, weather.night)
+      color: page.skyTone(weather.code, weather.night)
       font.pixelSize: Style.space(58)
       Layout.preferredWidth: Style.space(66)
       horizontalAlignment: Text.AlignHCenter
@@ -135,7 +121,7 @@ Column {
     height: Style.space(34)
     radius: Style.cornerRadius
     readonly property string mood: Forecast.outlook(weather.hours).state
-    readonly property color tint: mood === "dry" || mood === "stops" ? page.good : page.blue
+    readonly property color tint: mood === "dry" || mood === "stops" ? page.sun : page.rain
     color: Qt.alpha(tint, .1)
     RowLayout {
       anchors.fill: parent
@@ -158,7 +144,7 @@ Column {
     Ink {
       visible: chart.selected < 0
       text: page.t("rainChance")
-      color: page.blue
+      color: page.rain
       font.pixelSize: Style.font.bodySmall
     }
   }
@@ -168,15 +154,73 @@ Column {
     width: parent.width
     page: weather.page
     hours: weather.hours
-    toneFor: weather.tone
-    hourLabel: weather.hourOf
+    toneFor: page.skyTone
+    hourLabel: stamp => relay.hourOf(stamp, true)
     degrees: weather.degrees
+  }
+  Section { visible: week.visible; title: page.t("nextWeek") }
+  Column {
+    id: week
+    readonly property var span: Forecast.range(weather.days, "low", "high")
+    visible: !page.details && weather.days.length > 0
+    width: parent.width
+    Repeater {
+      model: weather.days.length
+      RowLayout {
+        id: day
+        required property int index
+        readonly property var info: weather.days[index] || ({})
+        width: parent.width
+        height: Style.space(27)
+        spacing: Style.space(8)
+        Ink { Layout.preferredWidth: Style.space(92); text: day.info.date ? weather.dayName(day.info.date, day.index) : "" }
+        Ink {
+          Layout.preferredWidth: Style.space(24)
+          horizontalAlignment: Text.AlignHCenter
+          text: Forecast.icon(day.info.code, false)
+          color: page.skyTone(day.info.code, false)
+          font.pixelSize: Style.font.iconLarge
+        }
+        Ink {
+          Layout.preferredWidth: Style.space(42)
+          horizontalAlignment: Text.AlignRight
+          text: day.info.chance ? page.num(day.info.chance) + "%" : ""
+          color: day.info.chance >= 50 ? page.rain : page.dim
+          font.pixelSize: Style.font.bodySmall
+        }
+        Ink { Layout.preferredWidth: Style.space(36); horizontalAlignment: Text.AlignRight; text: weather.degrees(day.info.low); color: page.dim }
+        Rectangle {
+          Layout.fillWidth: true
+          Layout.preferredHeight: Style.space(5)
+          radius: Style.cornerRadius
+          color: page.line
+          Rectangle {
+            x: parent.width * (day.info.low - week.span.min) / week.span.span
+            width: Math.max(Style.space(5), parent.width * (day.info.high - day.info.low) / week.span.span)
+            height: parent.height
+            radius: parent.radius
+            color: Qt.alpha(page.sun, .8)
+          }
+          Rectangle {
+            visible: day.index === 0 && !!weather.now
+            width: Style.space(9)
+            height: width
+            radius: width / 2
+            anchors.verticalCenter: parent.verticalCenter
+            x: Math.max(0, Math.min(1, ((weather.now?.temp ?? 0) - week.span.min) / week.span.span)) * (parent.width - width)
+            color: page.ink
+            border.color: C.Color.popups.background
+          }
+        }
+        Ink { Layout.preferredWidth: Style.space(36); horizontalAlignment: Text.AlignRight; text: weather.degrees(day.info.high) }
+      }
+    }
   }
   PanelSeparator { visible: facts.visible }
   GridLayout {
     id: facts
     readonly property var today: weather.days[0] || ({})
-    visible: !page.details && !!weather.now
+    visible: weather.more && !page.details && !!weather.now
     width: parent.width
     columns: 3
     columnSpacing: Style.space(14)
@@ -205,76 +249,28 @@ Column {
       value: facts.today.chance === null || facts.today.chance === undefined ? "—" : page.num(facts.today.chance) + "%"
     }
   }
-  Section { visible: week.visible; title: page.t("nextWeek") }
-  Column {
-    id: week
-    readonly property var span: Forecast.range(weather.days, "low", "high")
-    visible: !page.details && weather.days.length > 0
-    width: parent.width
-    Repeater {
-      model: weather.days.length
-      RowLayout {
-        id: day
-        required property int index
-        readonly property var info: weather.days[index] || ({})
-        width: parent.width
-        height: Style.space(28)
-        spacing: Style.space(8)
-        Ink { Layout.preferredWidth: Style.space(92); text: day.info.date ? weather.dayName(day.info.date, day.index) : "" }
-        Ink {
-          Layout.preferredWidth: Style.space(24)
-          horizontalAlignment: Text.AlignHCenter
-          text: Forecast.icon(day.info.code, false)
-          color: weather.tone(day.info.code, false)
-          font.pixelSize: Style.font.iconLarge
-        }
-        Ink {
-          Layout.preferredWidth: Style.space(42)
-          horizontalAlignment: Text.AlignRight
-          text: day.info.chance ? page.num(day.info.chance) + "%" : ""
-          color: day.info.chance >= 50 ? page.blue : page.dim
-          font.pixelSize: Style.font.bodySmall
-        }
-        Ink { Layout.preferredWidth: Style.space(36); horizontalAlignment: Text.AlignRight; text: weather.degrees(day.info.low); color: page.dim }
-        Rectangle {
-          Layout.fillWidth: true
-          Layout.preferredHeight: Style.space(5)
-          radius: Style.cornerRadius
-          color: page.line
-          Rectangle {
-            x: parent.width * (day.info.low - week.span.min) / week.span.span
-            width: Math.max(Style.space(5), parent.width * (day.info.high - day.info.low) / week.span.span)
-            height: parent.height
-            radius: parent.radius
-            color: Qt.alpha(page.warning, .8)
-          }
-          Rectangle {
-            visible: day.index === 0 && !!weather.now
-            width: Style.space(9)
-            height: width
-            radius: width / 2
-            anchors.verticalCenter: parent.verticalCenter
-            x: Math.max(0, Math.min(1, ((weather.now?.temp ?? 0) - week.span.min) / week.span.span)) * (parent.width - width)
-            color: page.ink
-            border.color: C.Color.popups.background
-          }
-        }
-        Ink { Layout.preferredWidth: Style.space(36); horizontalAlignment: Text.AlignRight; text: weather.degrees(day.info.high) }
-      }
-    }
-  }
   RowLayout {
     visible: !page.details
     width: parent.width
+    spacing: Style.space(8)
+    Key {
+      visible: !!weather.now
+      Layout.leftMargin: -inset
+      iconText: weather.more ? "󰅃" : "󰅀"
+      text: page.t(weather.more ? "less" : "moreWeather")
+      onClicked: weather.more = !weather.more
+    }
     Ink {
       Layout.fillWidth: true
-      text: api.forecastFailed ? page.t("weatherFailed") : weather.now ? "Open-Meteo  ·  " + weather.short(new Date(api.forecastAt)) : ""
+      horizontalAlignment: Text.AlignRight
+      text: api.forecastFailed ? page.t("weatherFailed") : weather.now ? "Open-Meteo  ·  " + weather.stampOf(api.forecastAt) : ""
       color: api.forecastFailed ? page.warning : page.dim
       font.pixelSize: Style.font.bodySmall
     }
     Key {
-      iconText: "󰑐"
-      text: api.loadingForecast ? "…" : page.t("refresh")
+      glyph: true
+      text: "󰑐"
+      tip: page.t("refresh")
       enabled: !api.loadingForecast
       onClicked: weather.update(true)
     }
@@ -388,7 +384,7 @@ Column {
     visible: page.details
     width: parent.width
     readonly property bool on: relay.options.weatherTemp !== false
-    Ink { Layout.fillWidth: true; text: page.t("weatherTemp") }
-    Lever { label: page.t("weatherTemp"); checked: parent.on; onToggled: relay.save("weatherTemp", !parent.on) }
+    Ink { Layout.fillWidth: true; text: page.t("tempInBar") }
+    Lever { label: page.t("tempInBar"); checked: parent.on; onToggled: relay.save("weatherTemp", !parent.on) }
   }
 }

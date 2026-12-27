@@ -67,7 +67,7 @@ Column {
         }
       }
       Key { text: page.t("revert"); enabled: !api.actionBusy; onClicked: relay.endTrial(false) }
-      Key { text: page.t("keep"); bordered: true; onClicked: relay.endTrial(true) }
+      Key { text: page.t("keep"); primary: true; onClicked: relay.endTrial(true) }
     }
   }
   Ink {
@@ -143,19 +143,11 @@ Column {
   Rail {
     id: brightness
     visible: !page.details && api.currentBrightness >= 0
-    tone: page.warning
+    Accessible.name: page.t("brightness")
     width: parent.width
     from: 1
     value: api.currentBrightness
     onMoved: if (screens.current) api.setDisplayBrightness(screens.current.name, value)
-  }
-  Segments {
-    readonly property var levels: [20, 45, 70, 100]
-    visible: brightness.visible
-    width: parent.width
-    labels: levels.map(n => page.num(n) + "%")
-    current: levels.indexOf(api.currentBrightness)
-    onPicked: i => api.setDisplayBrightness(screens.current.name, levels[i])
   }
   Section { visible: resolution.visible; title: page.t("resolution") }
   Segments {

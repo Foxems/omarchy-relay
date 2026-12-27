@@ -95,7 +95,7 @@ Column {
           readonly property bool current: Math.floor(strip.at * 24) === index
           width: strip.width / 24
           height: strip.height
-          color: Qt.alpha(cell.phase === "night" ? page.ink : page.warning, cell.phase === "work" ? .34 : cell.phase === "awake" ? .15 : .05)
+          color: Qt.alpha(cell.phase === "night" ? page.ink : page.sun, cell.phase === "work" ? .34 : cell.phase === "awake" ? .15 : .05)
           Rectangle {
             visible: parent.current
             anchors.fill: parent
@@ -224,7 +224,7 @@ Column {
           Layout.preferredWidth: Style.space(20)
           horizontalAlignment: Text.AlignHCenter
           text: day ? "󰖙" : "󰖔"
-          color: day ? page.warning : page.purple
+          color: day ? page.sun : page.moon
           font.pixelSize: Style.font.iconLarge
         }
         Ink { Layout.maximumWidth: Style.space(150); text: row.zone.label; font.pixelSize: Style.font.subtitle }
@@ -290,7 +290,7 @@ Column {
           anchors.verticalCenter: parent.verticalCenter
           width: Style.space(10)
           height: width
-          color: Qt.alpha(modelData[0] === "night" ? page.ink : page.warning, modelData[1])
+          color: Qt.alpha(modelData[0] === "night" ? page.ink : page.sun, modelData[1])
           border.color: page.line
         }
         Ink { text: page.t("phase." + modelData[0]); color: page.dim; font.pixelSize: Style.font.bodySmall }
@@ -307,7 +307,7 @@ Column {
       foreground: page.ink
       dim: page.dim
       fainter: Qt.alpha(page.ink, .5)
-      daylightMarker: page.warning
+      daylightMarker: page.sun
       moonPhase: api.moonPhase
       hour24: api.hour24
       words: api.words
@@ -402,50 +402,133 @@ Column {
     }
   }
   Section { visible: page.details; title: page.t("cities"); note: page.num(api.zones.length) }
-  Repeater {
-    model: api.zones.length
-    Column {
-      id: city
-      required property int index
-      readonly property var zone: api.zones[index] || ({label: "", id: ""})
-      readonly property string key: Hours.key(zone)
-      readonly property bool isHome: key === Hours.key(api.homeZone)
-      readonly property bool pinned: clock.timeShown && relay.options.clockPin === key
-      visible: page.details
-      width: parent.width
-      spacing: Style.space(4)
-      RowLayout {
+  // Rows are reordered by their handle. While one moves, the others make room.
+  property int dragFrom: -1
+  property int dragTo: -1
+  property real dragBy: 0
+  function drop() {
+    const from = dragFrom, to = dragTo;
+    dragFrom = dragTo = -1;
+    dragBy = 0;
+    if (from >= 0 && to !== from) api.setZones(Hours.move(api.zones, from, to));
+  }
+  Detail { visible: page.details && api.zones.length > 1; text: page.t("reorderHint"); wrapMode: Text.Wrap }
+  Column {
+    id: list
+    visible: page.details
+    width: parent.width
+    spacing: Style.space(2)
+    Repeater {
+      id: cities
+      model: api.zones.length
+      Column {
+        id: city
+        required property int index
+        readonly property var zone: api.zones[index] || ({label: "", id: ""})
+        readonly property string key: Hours.key(zone)
+        readonly property bool isHome: key === Hours.key(api.homeZone)
+        readonly property bool pinned: clock.timeShown && relay.options.clockPin === key
+        readonly property bool dragged: clock.dragFrom === index
+        readonly property int pitch: bed.height + list.spacing
+        readonly property bool near: clock.dragFrom < 0 && (over.hovered || grip.activeFocus || pinKey.visualFocus || homeKey.visualFocus || editKey.visualFocus || dropKey.visualFocus)
         width: parent.width
-        spacing: 0
-        Column {
-          Layout.fillWidth: true
-          Ink { width: parent.width; text: city.zone.label }
-          Ink {
-            width: parent.width
-            text: clock.moving === city.key ? page.t("moveClock") : [city.isHome ? page.t("homeCity") : "", (city.zone.people || []).join(", ") || city.zone.id].filter(Boolean).join("  ·  ")
-            color: clock.moving === city.key ? page.warning : page.dim
-            font.pixelSize: Style.font.bodySmall
+        spacing: Style.space(4)
+        z: dragged ? 1 : 0
+        transform: Translate {
+          y: city.dragged ? clock.dragBy : clock.dragFrom < 0 ? 0
+            : clock.dragFrom < city.index && city.index <= clock.dragTo ? -city.pitch
+            : clock.dragTo <= city.index && city.index < clock.dragFrom ? city.pitch : 0
+          Behavior on y {
+            enabled: clock.dragFrom >= 0 && !city.dragged
+            NumberAnimation { duration: Style.duration(160); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
           }
         }
-        Key { glyph: true; text: "󰅃"; tip: page.t("moveUp"); enabled: city.index > 0; onClicked: api.setZones(Hours.move(api.zones, city.index, city.index - 1)) }
-        Key { glyph: true; text: "󰅀"; tip: page.t("moveDown"); enabled: city.index < api.zones.length - 1; onClicked: api.setZones(Hours.move(api.zones, city.index, city.index + 1)) }
-        Key { glyph: true; text: city.pinned ? "󰐃" : "󰤱"; selected: city.pinned; tip: page.t(city.pinned ? "unpin" : "pin"); onClicked: clock.showTime(!city.pinned, city.key) }
-        Key { glyph: true; text: "󰗸"; selected: city.isHome || clock.moving === city.key; tip: page.t("setHome"); enabled: !city.isHome; opacity: 1; onClicked: clock.setHome(city.zone) }
-        Key { glyph: true; text: "󰏫"; selected: clock.editing === city.key; tip: page.t("people"); onClicked: clock.editing = selected ? "" : city.key }
-        Key { glyph: true; text: "󰅖"; tip: page.t("remove"); enabled: api.zones.length > 1; onClicked: api.removeCityAt(city.index) }
-      }
-      Entry {
-        visible: clock.editing === city.key
-        placeholderText: page.t("peopleHint")
-        maximumLength: 200
-        onVisibleChanged: if (visible) {
-          text = (city.zone.people || []).join(", ");
-          forceActiveFocus();
+        Rectangle {
+          id: bed
+          width: parent.width
+          height: Style.space(44)
+          radius: Style.cornerRadius
+          color: city.dragged ? C.Color.popups.background : city.near ? Qt.alpha(page.ink, .05) : "transparent"
+          border.width: city.dragged ? 1 : 0
+          border.color: page.accent
+          HoverHandler { id: over }
+          RowLayout {
+            anchors.fill: parent
+            spacing: 0
+            Item {
+              id: grip
+              objectName: "grip-" + city.zone.label
+              readonly property string tip: page.t("reorder")
+              Layout.preferredWidth: Style.space(26)
+              Layout.fillHeight: true
+              activeFocusOnTab: api.zones.length > 1
+              Accessible.role: Accessible.Button
+              Accessible.name: tip + " " + city.zone.label
+              function shift(by) {
+                const to = city.index + by;
+                if (to < 0 || to >= api.zones.length) return;
+                api.setZones(Hours.move(api.zones, city.index, to));
+                // Rows stay and their cities move, so follow this one.
+                cities.itemAt(to)?.focusGrip();
+              }
+              Keys.onUpPressed: shift(-1)
+              Keys.onDownPressed: shift(1)
+              Ink {
+                anchors.centerIn: parent
+                text: "󰇙"
+                font.pixelSize: Style.font.iconLarge
+                color: grip.activeFocus || city.dragged ? page.accent : Qt.alpha(page.ink, city.near ? .7 : .25)
+              }
+              MouseArea {
+                anchors.fill: parent
+                enabled: api.zones.length > 1
+                preventStealing: true
+                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                property real from
+                onPressed: mouse => {
+                  clock.editing = "";
+                  from = mapToItem(list, 0, mouse.y).y;
+                  clock.dragTo = clock.dragFrom = city.index;
+                }
+                onPositionChanged: mouse => {
+                  if (clock.dragFrom < 0) return;
+                  // The row moves with the pointer, so measure against the list.
+                  const by = mapToItem(list, 0, mouse.y).y - from;
+                  clock.dragBy = Math.max(-city.index * city.pitch, Math.min((api.zones.length - 1 - city.index) * city.pitch, by));
+                  clock.dragTo = city.index + Math.round(clock.dragBy / city.pitch);
+                }
+                onReleased: clock.drop()
+                onCanceled: { clock.dragTo = clock.dragFrom; clock.drop(); }
+              }
+            }
+            Column {
+              Layout.fillWidth: true
+              Ink { width: parent.width; text: city.zone.label }
+              Detail {
+                text: clock.moving === city.key ? page.t("moveClock") : [city.isHome ? page.t("homeCity") : "", (city.zone.people || []).join(", ") || city.zone.id].filter(Boolean).join("  ·  ")
+                color: clock.moving === city.key ? page.warning : page.dim
+              }
+            }
+            Key { id: pinKey; opacity: city.near || selected ? 1 : 0; glyph: true; text: city.pinned ? "󰐃" : "󰤱"; selected: city.pinned; tip: page.t(city.pinned ? "unpin" : "pin"); onClicked: clock.showTime(!city.pinned, city.key) }
+            Key { id: homeKey; opacity: city.near || selected ? 1 : 0; glyph: true; text: "󰗸"; selected: city.isHome || clock.moving === city.key; tip: page.t("setHome"); enabled: !city.isHome; onClicked: clock.setHome(city.zone) }
+            Key { id: editKey; opacity: city.near || selected ? 1 : 0; glyph: true; text: "󰏫"; selected: clock.editing === city.key; tip: page.t("people"); onClicked: clock.editing = selected ? "" : city.key }
+            Key { id: dropKey; opacity: !city.near ? 0 : enabled ? 1 : .45; glyph: true; text: "󰅖"; tip: page.t("remove"); enabled: api.zones.length > 1; onClicked: api.removeCityAt(city.index) }
+          }
         }
-        onAccepted: {
-          api.finishPeopleEdit(city.index, text);
-          clock.editing = "";
-          page.forceActiveFocus();
+        function focusGrip() { grip.forceActiveFocus(); }
+        Entry {
+          visible: clock.editing === city.key
+          placeholderText: page.t("peopleHint")
+          maximumLength: 200
+          onVisibleChanged: if (visible) {
+            text = (city.zone.people || []).join(", ");
+            forceActiveFocus();
+          }
+          onAccepted: {
+            api.finishPeopleEdit(city.index, text);
+            clock.editing = "";
+            page.forceActiveFocus();
+          }
         }
       }
     }
@@ -454,9 +537,9 @@ Column {
   RowLayout {
     visible: page.details
     width: parent.width
-    Ink { Layout.fillWidth: true; text: page.t("clockTime") }
+    Ink { Layout.fillWidth: true; text: page.t("timeInBar") }
     Lever {
-      label: page.t("clockTime")
+      label: page.t("timeInBar")
       checked: clock.timeShown
       onToggled: {
         const known = api.zones.some(z => Hours.key(z) === relay.options.clockPin);

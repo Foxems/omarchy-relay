@@ -199,7 +199,7 @@ Column {
       width: 1
       height: parent.height
       z: 2
-      color: page.download
+      color: page.accent
     }
     Rectangle {
       visible: map.lines?.lineY != null
@@ -207,7 +207,7 @@ Column {
       height: 1
       width: parent.width
       z: 2
-      color: page.download
+      color: page.accent
     }
   }
   Ink {

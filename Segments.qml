@@ -17,6 +17,22 @@ Rectangle {
   radius: Style.cornerRadius
   border.color: Qt.alpha(C.Color.popups.text, .18)
   opacity: enabled ? 1 : .45
+  // The mark slides to a choice that was clicked, and is simply there otherwise.
+  property bool sliding: false
+  property Item target: null
+  Rectangle {
+    visible: !!strip.target?.selected
+    x: cells.x + (strip.target?.x ?? 0)
+    y: cells.y
+    width: strip.target?.width ?? 0
+    height: cells.height
+    radius: Math.max(0, Style.cornerRadius - 1)
+    color: Qt.alpha(C.Color.accent, .16)
+    Behavior on x {
+      enabled: strip.sliding
+      NumberAnimation { duration: Style.duration(180); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut; onRunningChanged: if (!running) strip.sliding = false }
+    }
+  }
   RowLayout {
     id: cells
     anchors.fill: parent
@@ -30,6 +46,8 @@ Rectangle {
         required property int index
         readonly property bool selected: index === strip.current
         readonly property bool hot: hovered || visualFocus
+        onSelectedChanged: if (selected) strip.target = cell
+        Component.onCompleted: if (selected) strip.target = cell
         Layout.fillWidth: true
         Layout.fillHeight: true
         implicitWidth: caption.implicitWidth + Style.space(18)
@@ -39,10 +57,13 @@ Rectangle {
         Accessible.role: Accessible.RadioButton
         Accessible.checked: selected
         Keys.onReturnPressed: click()
-        onClicked: if (!selected) strip.picked(index)
+        onClicked: if (!selected) {
+          strip.sliding = Style.duration(1) > 0;
+          strip.picked(index);
+        }
         background: Rectangle {
           radius: Math.max(0, Style.cornerRadius - 1)
-          color: cell.selected ? Qt.alpha(C.Color.accent, .16) : cell.hot ? Qt.alpha(C.Color.popups.text, .07) : "transparent"
+          color: !cell.selected && cell.hot ? Qt.alpha(C.Color.popups.text, .07) : "transparent"
           border.width: cell.visualFocus ? 1 : 0
           border.color: C.Color.accent
           Behavior on color { ColorAnimation { duration: Style.duration(100); easing.type: Easing.OutCubic } }

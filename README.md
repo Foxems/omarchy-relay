@@ -3,23 +3,23 @@
 </p>
 
 <p align="center">
-  <b>Eight panels for the Omarchy bar.</b><br>
+  <b>Quick settings and eight panels for the Omarchy bar.</b><br>
   See when the rain starts, find an hour that suits Tokyo, or turn down a browser tab’s audio stream.<br>
-  Click the three sliders to choose which panels to keep.
+  Click the three sliders for everything you reach for most.
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> · <a href="#settings">Settings</a> · <a href="#audio-and-bluetooth">Audio &amp; Bluetooth</a> · <a href="#music">Music</a> · <a href="#network-and-displays">Network &amp; displays</a> · <a href="#agents">Agents</a> · <a href="#weather-and-world-clock">Weather &amp; world clock</a> · <a href="#restore">Restore</a>
+  <a href="#install">Install</a> · <a href="#home">Home</a> · <a href="#settings">Settings</a> · <a href="#audio-and-bluetooth">Audio &amp; Bluetooth</a> · <a href="#music">Music</a> · <a href="#network-and-displays">Network &amp; displays</a> · <a href="#agents">Agents</a> · <a href="#weather-and-world-clock">Weather &amp; world clock</a> · <a href="#restore">Restore</a>
 </p>
 
 <p align="center">
-  <a href="preview.webp"><img src="preview.webp" width="100%" alt="Relay hourly forecast, world clock planner and app mixer"></a><br>
+  <a href="preview.webp"><img src="preview.webp" width="100%" alt="Relay Home, hourly forecast and music player"></a><br>
   <sub>Rendered with sample data. Your panels follow your Omarchy theme.</sub>
 </p>
 
 ## Install
 
-Relay **1.5.0** targets **Omarchy 4.6.1**. Start with the **built-in Omarchy bar**. Relay uses the installed bar to draw your existing layout and substitutes individual panels in memory. It cannot run alongside another replacement bar.
+Relay **2.0.0** targets **Omarchy 4.6**. Start with the **built-in Omarchy bar**. Relay uses the installed bar to draw your existing layout and substitutes individual panels in memory. It cannot run alongside another replacement bar.
 
 **Dependencies:** Omarchy's installed Quickshell panels and CLI helpers, PipeWire for audio, BlueZ for Bluetooth, NetworkManager and `ip` (iproute2) for network controls, and Hyprland for display settings. Music needs an MPRIS player. Only optional extra quotas require Python 3 and provider API keys. No separate daemon or installer runs.
 
@@ -29,19 +29,29 @@ omarchy plugin install https://github.com/Foxems/omarchy-relay.git --enable
 
 After an update, if the old panels still appear, run `omarchy restart shell` once. A plugin rescan alone can leave the previous bar in memory.
 
-## Settings
-
-Open the **three sliders** at the right end of the bar. Use the switch beside each panel to choose Relay or Omarchy’s own panel, or change all eight together. All eight default to Relay. Upgrading from 1.4 keeps your choices and turns on Weather and World clock. Switch either one off to keep Omarchy’s own.
+## Home
 
 <p align="center">
-  <a href="assets/relay.webp"><img src="assets/relay.webp" width="55%" alt="Eight panel choices and six preferences under the sliders icon"></a>
+  <a href="assets/home.webp"><img src="assets/home.webp" width="55%" alt="Time, weather, quick switches, volume, brightness, the playing track and agent limits"></a>
 </p>
 
-- **Preferences** controls the temperature and world clock time in the bar, mixer icons, the initial network unit, Wi-Fi name privacy, exact token counts and extra quota checks. Settings live in `bar.relay` in `~/.config/omarchy/shell.json`.
+Open the **three sliders** at the right end of the bar. Home has the time and weather, switches for Wi-Fi, Bluetooth, night light, do not disturb, the microphone and stay awake, sliders for volume and the focused screen's brightness, the playing track, and up to three agent limits, the tightest first. Click the time, the weather, the track, the limits or an arrow to open that panel. Parts whose panel isn't in your bar are left out, except Bluetooth, which opens inside Home.
+
+Point at any slider and turn the wheel to change it. While a page is scrolling, sliders under the pointer stay as they are.
+
+## Settings
+
+Choose the gear in Home. Use the switch beside each panel to choose Relay or Omarchy’s own panel, or change all eight together. All eight default to Relay. Upgrading from 1.4 keeps your choices and turns on Weather and World clock. Switch either one off to keep Omarchy’s own.
+
+<p align="center">
+  <a href="assets/settings.webp"><img src="assets/settings.webp" width="55%" alt="Eight panel choices, and what the bar and the panels show"></a>
+</p>
+
+- **In the bar** chooses what the icons may say: the temperature, coming rain or snow, the playing track, an agent limit with 10% or less left, and a pinned city's time. **In the panels** controls mixer icons, Wi-Fi name privacy and extra quota checks. Settings live in `bar.relay` in `~/.config/omarchy/shell.json`.
 - Bluetooth, Audio, Network, Displays, Agents, Weather and World clock use their original positions. If an icon is **Off bar**, put it back with e.g. `omarchy bar put omarchy.audio --section right`.
 - Music uses the existing media slot or appears beside the sliders if there wasn't one. Without a configured media slot, switching off Relay Music removes the added icon.
 - The two extra icons are temporary. To give Music a permanent position, place `omarchy.media` in your layout. Relay leaves other widgets and the dock in place.
-- Use the tabs at the top to change pages without leaving Relay. **Esc** returns to the overview, then closes the panel. **Tab** moves between controls, **Space** activates, **← / →** switches adjacent panels or adjusts a focused slider, and **Page Up / Down** scrolls. English and Czech are included.
+- Use the tabs at the top to change pages without leaving Relay. **Esc** returns to the first page, then closes the panel. **Tab** moves between controls, **Space** activates, **← / →** switches adjacent panels or adjusts a focused slider, and **Page Up / Down** scrolls. English and Czech are included.
 
 ## Audio and Bluetooth
 
@@ -58,20 +68,20 @@ Open the **three sliders** at the right end of the bar. Use the switch beside ea
 
 <p align="center"><a href="assets/media.webp"><img width="52%" src="assets/media.webp" alt="Player selection, seek, volume, shuffle, repeat and sleep timer"></a></p>
 
-The active track’s artwork appears when the player provides it, otherwise a record with the player’s icon. Artwork addresses can be remote, so showing one may fetch it from the player’s service. Drag the timeline, check the remaining time, skip ten seconds or mute just this player. Shuffle, repeat and volume depend on the player. The source picker appears when there’s more than one player. Right-click the note to play or pause.
+The active track’s artwork appears when the player provides it, otherwise a record with the player’s icon. Artwork addresses can be remote, so showing one may fetch it from the player’s service. Drag the timeline, skip ten seconds or mute just this player. The bar shows the title while a track plays; turn the wheel over it to change the player's volume. Shuffle, repeat and volume depend on the player. The source picker appears when there’s more than one player. Right-click the note to play or pause.
 
 **Pause after** sets one timer across displays. The timer follows the player you chose even if you switch sources. Closing the panel keeps it running. Restarting the shell or disabling Relay clears it.
 
 ## Network and displays
 
 <p align="center">
-  <a href="assets/network.webp"><img width="48%" src="assets/network.webp" alt="Transfer rates, peak, average and totals with addresses hidden"></a>
-  <a href="assets/monitor.webp"><img width="48%" src="assets/monitor.webp" alt="Two screens with presets for brightness, scale, refresh rate and text size"></a>
+  <a href="assets/network.webp"><img width="48%" src="assets/network.webp" alt="Nearby Wi-Fi networks over a minute of traffic"></a>
+  <a href="assets/monitor.webp"><img width="48%" src="assets/monitor.webp" alt="Two screens with brightness, resolution, refresh rate, scale and text size"></a>
 </p>
 
-**Network** samples Linux interface counters once a second while open. Choose Ethernet or Wi-Fi when both are connected. Click **B/s** or **Mbps** to switch units. Download and upload are scaled **independently** to their own peaks over the last 36 samples. **Since open** starts at the first sample for the selected interface. **Interface totals** include earlier traffic and may reset when the interface restarts. Both include LAN transfers.
+**Network** lists nearby Wi-Fi networks first. Click one to join it, or point at it to forget or disconnect. Below is the last minute of traffic, download filled and upload as a thin line on the same scale. Relay reads Linux interface counters every two seconds while Network is in your bar, and every second while the panel is open, so the graph never starts empty. Nothing is saved.
 
-**Wi-Fi &amp; IP** shows the default route, latency, packet loss, DNS presets and nearby Wi-Fi networks. Join, disconnect or forget a network here. Custom DNS opens Omarchy’s terminal editor. **Reveal IP** shows addresses until you switch pages or close the panel. Copying sends them to your clipboard and possibly its history. Wi-Fi QR can expose credentials. Turn on **Hide Wi-Fi name** before sharing your screen. Speed tests run inline on the default route and use network data. Omarchy’s own network checks still run.
+**Details** has latency, packet loss, current, peak and average rates, DNS presets and the Wi-Fi band. **B/s** or **Mbps** is remembered. Choose Ethernet or Wi-Fi when both are connected. **Since open** starts when the panel opens. **Interface totals** include earlier traffic and may reset when the interface restarts. Both include LAN transfers. Custom DNS opens Omarchy’s terminal editor. **Reveal IP** shows addresses until you switch pages or close the panel. Copying sends them to your clipboard and possibly its history. Wi-Fi QR can expose credentials. Turn on **Hide Wi-Fi name** before sharing your screen. Speed tests run inline on the default route and use network data. Omarchy’s own network checks still run.
 
 **Displays** starts on the focused screen. Select an output in the list, then choose brightness, resolution, refresh rate or scale from the supported options. Text size applies across the desktop. After a resolution or refresh rate change, choose **Keep** within 15 seconds or Relay restores the previous mode, scale and positions, even if the panel has closed.
 
@@ -85,7 +95,7 @@ The active track’s artwork appears when the player provides it, otherwise a re
 Coordinates are logical pixels, after scaling and rotation. Overlapping screens can’t be applied, and a gap shows a warning. Applying shifts the whole layout to start at 0, 0. Arrangements are saved by Omarchy’s own monitor command.
 
 <p align="center">
-  <a href="assets/connections.webp"><img width="48%" src="assets/connections.webp" alt="Wi-Fi networks, latency, packet loss and DNS"></a>
+  <a href="assets/connections.webp"><img width="48%" src="assets/connections.webp" alt="Latency, packet loss, traffic figures and DNS"></a>
   <a href="assets/layout.webp"><img width="48%" src="assets/layout.webp" alt="Screen positioning, rotation and physical details"></a>
 </p>
 
@@ -96,9 +106,9 @@ Coordinates are logical pixels, after scaling and rotation. Overlapping screens 
   <a href="assets/tokens.webp"><img width="48%" src="assets/tokens.webp" alt="Seven days of token usage and each provider’s share of a selected day"></a>
 </p>
 
-**Tokens** shows up to seven days from Omarchy’s local usage records. Click a bar or date to see that day’s breakdown. Click it again to return to today. **Exact counts** switches between compact and grouped numbers. Provider-wide totals count once even when multiple accounts have separate quota windows. Token share is not a percentage of subscription allowance.
+**Tokens** shows up to seven days from Omarchy’s local usage records. Click a bar or date to see that day’s breakdown. Click it again to return to today. **Exact counts** switches between compact and grouped numbers and is remembered. Provider-wide totals count once even when multiple accounts have separate quota windows. Token share is not a percentage of subscription allowance.
 
-Choose **Remaining** or **Used** to change all meters together. The arrow shows time to reset. A warning color marks windows at 90% usage or more. [**Accounts**](assets/accounts.webp) lets you choose the default, launch a specific agent, add a provider, switch accounts or sign out. Provider authentication can open a browser or terminal. Relay reads the same provider records as Omarchy and keeps its normal collector schedule.
+Choose **Remaining** or **Used** to change all meters together. The arrow shows time to reset. Amber marks windows at 90% usage or more, and the bar icon then shows what is left. Right-click it to launch an agent, middle-click to refresh. [**Accounts**](assets/accounts.webp) lets you choose the default, launch a specific agent, add a provider, switch accounts or sign out. Provider authentication can open a browser or terminal. Relay reads the same provider records as Omarchy and keeps its normal collector schedule.
 
 Three extra integrations are built in. They need **Python 3** and API keys in the environment inherited by the Omarchy shell.
 
@@ -110,7 +120,7 @@ Three extra integrations are built in. They need **Python 3** and API keys in th
 
 Use your session's secret manager to supply keys to the shell. A variable exported only in a terminal after the shell started won't reach it. Keep keys out of shell.json, screenshots and this checkout.
 
-**Extra quotas** queries only configured services. **Refresh** also asks Omarchy to update its own providers. Automatic checks on opening Agents are off by default. Extra readings are discarded when the overview closes. Relay sends each key only to its corresponding HTTPS API, refuses redirects, caps responses at 256 KiB and never imports browser cookies. Factory's endpoints are unofficial and may change. A missing reading is not a zero balance.
+**Refresh** queries only configured services and asks Omarchy to update its own providers. Automatic checks on opening Agents are off by default. Extra readings are discarded when the overview closes. Relay sends each key only to its corresponding HTTPS API, refuses redirects, caps responses at 256 KiB and never imports browser cookies. Factory's endpoints are unofficial and may change. A missing reading is not a zero balance.
 
 See [Factory API notes](https://github.com/steipete/CodexBar/blob/main/docs/factory.md), [Tavily usage](https://docs.tavily.com/documentation/api-reference/endpoint/usage) and [Firecrawl credits](https://docs.firecrawl.dev/api-reference/endpoint/credit-usage).
 
@@ -121,9 +131,9 @@ See [Factory API notes](https://github.com/steipete/CodexBar/blob/main/docs/fact
   <a href="assets/clock.webp"><img width="48%" src="assets/clock.webp" alt="Five cities lined up against the hours of one day"></a>
 </p>
 
-**Weather** shows the conditions and temperature in the bar. Open it to see when rain or snow is likely to start or stop, the next 24 hours, wind, humidity, UV, sunrise and seven days. Point at the chart to read an hour, or focus it and use **← / →**. Times are local to the place shown. [**Location**](assets/location.webp) searches for a city, returns to automatic detection and switches between °C and °F. Middle- or right-click the icon to refresh.
+**Weather** shows the conditions and temperature in the bar. When rain or snow is likely within six hours, the bar adds the time. Open it for the next 24 hours and seven days, and unfold wind, humidity, UV and sunrise at the bottom. Point at the chart to read an hour, or focus it and use **← / →**. Times are local to the place shown and follow the world clock’s 24 or 12 hour format. [**Location**](assets/location.webp) searches for a city, returns to automatic detection and switches between °C and °F. Middle- or right-click the icon to refresh.
 
-The place is Omarchy’s own weather location. The bar icon keeps Omarchy’s refresh schedule. Opening the panel sends the coordinates to [Open-Meteo](https://open-meteo.com/) over HTTPS for the longer forecast, at most once every ten minutes unless you choose **Refresh**. City searches go to its geocoder.
+The place is Omarchy’s own weather location. The bar icon keeps Omarchy’s refresh schedule. For the longer forecast Relay sends the coordinates to [Open-Meteo](https://open-meteo.com/) over HTTPS: about every half hour in the background, and when the panel or Home opens, at most once every ten minutes unless you choose **Refresh**. Every monitor shares one answer. Switch off **Coming rain or snow** to stop the background requests. City searches go to its geocoder.
 
 **World clock** lines up every city against the 24 hours of your day. Bright hours are working hours (9–17), dim ones are awake (7–22).
 
@@ -132,7 +142,7 @@ The place is Omarchy’s own weather location. The bar icon keeps Omarchy’s re
 - The copy button puts the times and dates shown on your clipboard.
 - Click the small globe for Omarchy’s [spinnable globe](assets/globe.webp).
 
-[**Cities**](assets/cities.webp) adds, reorders and removes cities, names the people there and pins one city’s time to the bar. If another widget already shows the time, switch off **World clock time in the bar** there or in Relay’s preferences; the icon stays. **I’m here** changes where home is. If that city is in another time zone it also changes this computer’s time zone, so Relay asks for a second click. Cities stay in Omarchy’s own world clock settings and are there if you switch back. Hover over the icon to read them without opening the panel. `@github` handles are looked up on GitHub, as in Omarchy’s panel.
+[**Cities**](assets/cities.webp) adds and removes cities, names the people there and pins one city’s time to the bar. Drag the dots to reorder, or focus them and use **↑ / ↓**. If another widget already shows the time, switch off **Time in the bar**; the icon stays. **I’m here** changes where home is. If that city is in another time zone it also changes this computer’s time zone, so Relay asks for a second click. Cities stay in Omarchy’s own world clock settings and are there if you switch back. Hover over the icon to read them without opening the panel. `@github` handles are looked up on GitHub, as in Omarchy’s panel.
 
 ## Restore
 
@@ -147,6 +157,6 @@ Restart the shell after updating. A running shell can keep drawing the previous 
 
 ## Development
 
-Run `omarchy plugin validate .` and `python3 -B -m unittest discover tests`. `node tests/test_geometry.js` checks the arrangement math and `node tests/test_time.js` the forecast parser and time planner. Run `bash tests/render.sh` for eighteen offscreen sample views, a run through arranging displays, and one through shifting clocks and editing cities. The script prints the temporary output directory. `bash tests/artwork.sh` regenerates the WebP images with ImageMagick and librsvg. `REVERT=1 bash tests/bar.sh` rejects a refresh rate through the real display backend. With Sway installed, `bash tests/bar.sh` uses a separate headless compositor to exercise icon clicks, verify management stays in Relay and test stock restoration. Set `LATE=1` to simulate a missing initial registry and verify that Relay requests exactly one rescan. The harness does not enable Relay on your desktop.
+Run `omarchy plugin validate .` and `python3 -B -m unittest discover tests`. `node tests/test_geometry.js` checks the arrangement math `node tests/test_time.js` the forecast parser and time planner, and `node tests/test_relay.js` traffic history, agent limits and coming rain. Run `bash tests/render.sh` for nineteen offscreen sample views, a run through Home, a run through arranging displays, and one through shifting clocks and editing cities. The script prints the temporary output directory. `STATES=1` adds unfolded and pointed-at views. `bash tests/artwork.sh` regenerates the WebP images with ImageMagick and librsvg. `REVERT=1 bash tests/bar.sh` rejects a refresh rate through the real display backend. With Sway installed, `bash tests/bar.sh` uses a separate headless compositor to exercise icon clicks, verify management stays in Relay and test stock restoration. Set `LATE=1` to simulate a missing initial registry and verify that Relay requests exactly one rescan. The harness does not enable Relay on your desktop.
 
 <p align="center"><sub><a href="https://github.com/Foxems/omarchy-plugins">Omarchy Plugins by Foxems</a> · MIT · Built on Omarchy</sub></p>

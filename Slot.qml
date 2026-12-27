@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import qs.Ui
 import qs.Commons
 import qs.Commons as C
@@ -15,6 +14,8 @@ import qs.plugins.panels.weather as Weather
 import qs.plugins.panels.elsewhen as Elsewhen
 import "Forecast.js" as Forecast
 import "Hours.js" as Hours
+import "Quota.js" as Quota
+import "Words.js" as Words
 
 BarWidget {
   id: slot
@@ -23,8 +24,6 @@ BarWidget {
   readonly property var backend: source.item
   readonly property var media: relay.shell?.firstPartyServiceFor("omarchy.media") || null
   readonly property var samples: null
-  readonly property int rx: 0
-  readonly property int tx: 0
   property bool quick: false
   property bool popoutSwitching: false
   property bool popoutSwitchClosing: false
@@ -37,11 +36,26 @@ BarWidget {
   readonly property Component shareBackend: Share.Panel {
     Component.onDestruction: close()
   }
-  // Weather and the world clock keep their native data but get Relay's icon.
-  readonly property bool drawn: ["relay", "media", "weather", "elsewhen"].includes(kind)
+  // These keep their native data but get Relay's icon, which can carry a word.
+  readonly property bool drawn: ["relay", "media", "weather", "elsewhen", "agents"].includes(kind)
   implicitWidth: drawn ? button.implicitWidth : backend?.implicitWidth ?? 0
   implicitHeight: drawn ? button.implicitHeight : backend?.implicitHeight ?? 0
 
+  // Home can show another panel in its own popup. The guest's data outlives
+  // its page a little, so nothing on it reads from a backend already gone.
+  property string guest: ""
+  property string showing: kind
+  function visit(key) {
+    parting.stop();
+    guest = key;
+    showing = key;
+  }
+  function leave() {
+    if (!guest) return;
+    showing = kind;
+    parting.restart();
+  }
+  Timer { id: parting; interval: 500; onTriggered: slot.guest = "" }
   function open() {
     if (!opened)
       quick = true;
@@ -80,7 +94,7 @@ BarWidget {
         network: net,
         monitor: display,
         agents: ai
-      })[slot.kind] || null
+      })[slot.guest || slot.kind] || null
   }
   Component {
     id: mixer
@@ -172,21 +186,21 @@ BarWidget {
       hostWidget: slot
       anchorItem: slot
       settings: slot.settings
-      // The richer forecast is read only while the panel is open.
-      property var forecast: null
-      property string forecastFor: ""
-      property double forecastAt: 0
-      property bool forecastFailed: false
-      readonly property bool loadingForecast: reader.running
+      // The richer forecast is shared by every monitor.
+      readonly property var sky: slot.relay.sky
+      readonly property var forecast: sky.report
+      readonly property string forecastFor: sky.reportFor
+      readonly property double forecastAt: sky.readAt
+      readonly property bool forecastFailed: sky.failed
+      readonly property bool loadingForecast: sky.loading
       readonly property string forecastUrl: Forecast.url(locationState.latitude ?? areaInfo?.latitude, locationState.longitude ?? areaInfo?.longitude)
-      onForecastUrlChanged: if (slot.quick) loadForecast(false)
-      function loadForecast(force) {
-        if (!forecastUrl || reader.running) return;
-        if (!force && forecastFor === forecastUrl && Date.now() - forecastAt < 600000) return;
-        reader.asked = forecastUrl;
-        reader.command = ["curl", "-fsS", "--proto", "=https", "--max-time", "8", "--max-filesize", "262144", "-A", openMeteoUserAgent, forecastUrl];
-        reader.running = true;
+      onForecastUrlChanged: {
+        if (!forecastUrl) return;
+        sky.agent = openMeteoUserAgent;
+        sky.url = forecastUrl;
+        if (slot.quick) loadForecast(false);
       }
+      function loadForecast(force) { sky.load(force); }
       function saveUnit(unit) {
         const entry = Object.assign({}, slot.settings, {unit});
         if (!unit) delete entry.unit;
@@ -199,22 +213,6 @@ BarWidget {
       function close() {
         slot.quick = false;
         controller.hide();
-      }
-      Process {
-        id: reader
-        property string asked
-        stdout: StdioCollector { id: answer }
-        onExited: {
-          const parsed = Forecast.parse(answer.text);
-          air.forecastFailed = !parsed;
-          if (parsed) {
-            air.forecast = parsed;
-            air.forecastFor = asked;
-            air.forecastAt = Date.now();
-          }
-          // The place changed while this was on its way.
-          if (asked !== air.forecastUrl && slot.quick) Qt.callLater(air.loadForecast, false);
-        }
       }
     }
   }
@@ -241,8 +239,8 @@ BarWidget {
     return at < 0 ? null : backend.clockRows[at];
   }
   function clockText(offset) {
-    const p = Hours.at(backend.nowMs, offset), locale = Qt.locale(C.I18n.formatLocale);
-    return new Date(2000, 0, 1, p.hour, p.minute).toLocaleTimeString(locale, backend.hour24 ? "HH:mm" : "h:mm AP");
+    const p = Hours.at(backend.nowMs, offset);
+    return relay.clockOf(p.hour, p.minute);
   }
   // Only a pinned city needs a clock running behind a closed panel.
   Timer {
@@ -267,18 +265,52 @@ BarWidget {
     if (kind === "relay") return "";
     if (kind === "media") return media?.activePlayer?.isPlaying ? "󰎈" : "󰎆";
     if (kind === "elsewhen") return "󰇧";
+    if (kind === "agents") return "󱚣";
     if (kind !== "weather") return "";
     const code = weather?.openMeteoWeatherCode;
     return code != null ? Forecast.icon(code, Number(weather.isDay) === 0) : backend?.label || "󰨹";
   }
   readonly property string sideLabel: {
     if (relay.surface?.vertical) return "";
-    if (kind === "weather" && weather && relay.options.weatherTemp !== false) return backend.reportTempNum + "°";
+    if (kind === "weather" && weather) {
+      const soon = relay.on("rainBar") ? relay.sky.soon : null;
+      return [relay.on("weatherTemp") ? backend.reportTempNum + "°" : "", soon ? "󰕊 " + relay.hourOf(soon.time) : ""].filter(Boolean).join("  ");
+    }
+    if (kind === "media") {
+      if (level) return level;
+      const p = media?.activePlayer;
+      return p?.isPlaying && relay.on("trackTitle") ? Words.brief(p.trackTitle, 20) : "";
+    }
+    if (kind === "agents")
+      return relay.on("agentLow") && lowest?.used >= .9 ? C.I18n.formatNumber(Math.max(0, Math.round((1 - lowest.used) * 100))) + "%" : "";
     return pinned?.ready ? clockText(pinned.offsetMinutes) : "";
+  }
+  readonly property var lowest: kind === "agents" ? Quota.rows(backend?.providers, relay.now)[0] || null : null
+  // Turning the wheel over the note shows the player's volume for a moment.
+  property string level: ""
+  property real wheelRest: 0
+  Timer { id: levelTimer; interval: 1200; onTriggered: slot.level = "" }
+  function turn(delta) {
+    const wheel = Util.wheelSteps(wheelRest, delta), p = media?.activePlayer;
+    wheelRest = wheel.remainder;
+    if (kind !== "media" || !wheel.steps) return;
+    if (!p?.volumeSupported) {
+      const sound = relay.backendOf("audio", slot);
+      if (sound?.hasOutput) sound.showVolumeOsd(sound.setOutputVolume(sound.outputVolume + wheel.steps * .05));
+      return;
+    }
+    const volume = Math.max(0, Math.min(1, p.volume + wheel.steps * .05));
+    p.volume = volume;
+    level = C.I18n.formatNumber(Math.round(volume * 100)) + "%";
+    levelTimer.restart();
   }
   readonly property string hint: {
     if (kind === "relay") return "Relay";
-    if (kind === "media") return "MPRIS";
+    if (kind === "media") {
+      const p = media?.activePlayer;
+      return [p?.trackTitle, p?.trackArtist].filter(Boolean).join("  ·  ") || relay.t("nothing");
+    }
+    if (kind === "agents") return lowest ? [lowest.name, Words.plain(lowest.title), relay.t("leftShare").arg(C.I18n.formatNumber(Math.max(0, Math.round((1 - lowest.used) * 100))) + "%")].filter(Boolean).join("  ·  ") : relay.t("agents");
     if (kind === "weather") {
       if (!weather) return relay.t("weather");
       const code = weather.openMeteoWeatherCode;
@@ -306,10 +338,16 @@ BarWidget {
     }
     text: slot.face
     tooltipText: slot.hint
+    active: slot.kind === "agents" && !!slot.backend?.alarming
+    onWheelMoved: delta => slot.turn(delta)
     onPressed: function (b) {
       const p = slot.media?.activePlayer;
       if (slot.kind === "media" && b === Qt.RightButton && p?.canTogglePlaying)
         p.togglePlaying();
+      else if (slot.kind === "agents" && b === Qt.RightButton)
+        slot.backend?.launchAgent();
+      else if (slot.kind === "agents" && b === Qt.MiddleButton)
+        slot.backend?.refreshNow();
       else if ((slot.kind === "weather" || slot.kind === "elsewhen") && b !== Qt.LeftButton)
         slot.backend?.refresh();
       else
@@ -324,7 +362,7 @@ BarWidget {
     open: slot.quick
     focusTarget: popup.loadedContent
     contentWidth: popup.fittedContentWidth(dashboard?.preferredWidth ?? Style.space(440))
-    contentHeight: popup.fittedContentHeight(loadedContentHeight, Style.space(720))
+    contentHeight: popup.fittedContentHeight(loadedContentHeight, Style.space(790))
     content: Dashboard {
       host: slot
     }

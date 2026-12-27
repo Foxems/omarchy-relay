@@ -68,7 +68,7 @@ Column {
           }
           Ink {
             width: parent.width
-            color: account.starred ? dashboard.good : dashboard.dim
+            color: account.starred ? dashboard.accent : dashboard.dim
             font.pixelSize: Style.font.bodySmall
             text: [account.provider.tierLabel, account.starred ? t("defaultAgent") : "", account.provider.limitsStale ? t("stale") : ""].filter(Boolean).join("  ·  ")
           }

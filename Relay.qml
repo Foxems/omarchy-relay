@@ -18,6 +18,9 @@ Item {
   readonly property var icons: ["󰂯", "󰕾", "󰎆", "󰖩", "󰍹", "󱚣", "󰖕", "󰇧"]
   Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
   function t(key) { return strings.t(key); }
+  // Preferences that are on until switched off.
+  readonly property var standing: ["appIcons", "weatherTemp", "clockTime", "rainBar", "trackTitle", "agentLow"]
+  function on(key) { return options[key] ?? standing.includes(key); }
   function uses(key) {
     return options[key] !== false;
   }
@@ -49,6 +52,50 @@ Item {
     });
     config.layout.right = right;
     return config;
+  }
+  SystemClock { id: clock; precision: SystemClock.Minutes }
+  readonly property double now: clock.date.getTime()
+  readonly property alias traffic: traffic
+  readonly property alias sky: sky
+  Traffic { id: traffic; active: host.uses("network") && host.present("network") }
+  Sky {
+    id: sky
+    now: host.now
+    background: host.uses("weather") && host.present("weather") && host.on("rainBar")
+  }
+  function service(id) { return shell?.firstPartyServiceFor(id) || null; }
+  // The panel for a kind on the same screen, whether Relay's or Omarchy's own.
+  function panelOf(key, near) {
+    const hosts = stock?.widgetHosts || [], window = near?.QsWindow?.window;
+    let found = null;
+    for (const widget of hosts) {
+      const item = widget?.activeItem;
+      if (!item || widget.moduleName !== "omarchy." + key) continue;
+      if (!window || item.QsWindow?.window === window) return item;
+      found = found || item;
+    }
+    return found;
+  }
+  function backendOf(key, near) {
+    const panel = panelOf(key, near);
+    return panel instanceof Slot ? panel.backend : panel;
+  }
+  // Bluetooth works without an icon in the bar: Home then shows it in place.
+  function opens(key, near) { return key === "bluetooth" || !!panelOf(key, near); }
+  function openPanel(key, near) {
+    const panel = panelOf(key, near);
+    if (panel) panel.open();
+    else if (key === "bluetooth") near?.visit(key);
+  }
+  // One time format everywhere: the world clock's, or the language's own.
+  readonly property var locale: Qt.locale(I18n.formatLocale)
+  readonly property bool hour24: backendOf("elsewhen")?.hour24 ?? !/a/i.test(locale.timeFormat(Locale.ShortFormat).replace(/'[^']*'/g, ""))
+  function clockOf(hour, minute) {
+    return new Date(2000, 0, 1, hour, minute).toLocaleTimeString(locale, hour24 ? "HH:mm" : "h:mm AP");
+  }
+  function hourOf(stamp, brief) {
+    const hour = Number(stamp.slice(11, 13));
+    return brief ? new Date(2000, 0, 1, hour).toLocaleTimeString(locale, hour24 ? "HH" : "h AP") : clockOf(hour, Number(stamp.slice(14, 16)));
   }
   // Share one sleep timer across outputs. Bind it to the selected player,
   // so switching to another app never pauses the wrong stream.

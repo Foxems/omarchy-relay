@@ -75,8 +75,7 @@ Column {
       readonly property bool muted: input ? api.inputMuted : api.outputMuted
       readonly property bool available: input ? api.hasInput : api.hasOutput
       readonly property real level: input ? api.inputVolume : api.outputVolume
-      readonly property color tone: input ? page.good : page.blue
-      property bool expanded: false
+          property bool expanded: false
       width: parent.width
       spacing: Style.space(4)
       RowLayout {
@@ -93,7 +92,7 @@ Column {
           Layout.fillWidth: true
           Ink {
             text: page.t(section.input ? "input" : "playback")
-            color: section.tone
+            color: page.dim
             font.pixelSize: Style.font.bodySmall
           }
           Ink {
@@ -103,7 +102,7 @@ Column {
         }
         Ink {
           text: !section.available ? "—" : section.muted ? page.t("muted") : page.pct(section.level)
-          color: section.muted ? page.accent : page.ink
+          color: section.muted ? page.dim : page.ink
         }
         Key {
           visible: !page.details && section.rows.length > 1
@@ -115,7 +114,6 @@ Column {
       }
       Rail {
         width: parent.width
-        tone: section.tone
         enabled: section.available
         opacity: section.muted ? .4 : 1
         value: section.level * 100
@@ -127,7 +125,7 @@ Column {
         height: Style.space(3)
         color: page.line
         Rectangle {
-          color: page.good
+          color: Qt.alpha(page.accent, .6)
           height: parent.height
           width: parent.width * Math.min(1, mic.peak)
         }
@@ -186,6 +184,7 @@ Column {
           text: stream.label
         }
         Key {
+          quiet: Math.round((stream.audio?.volume || 0) * 100) === 100
           text: page.pct(stream.audio?.volume || 0)
           tip: page.t("resetVolume")
           onClicked: if (stream.audio) stream.audio.volume = 1
@@ -203,7 +202,7 @@ Column {
         to: 150
         opacity: stream.audio?.muted ? .4 : 1
         value: (stream.audio?.volume || 0) * 100
-        tone: Math.round(value) > 100 ? page.warning : page.purple
+        tone: Math.round(value) > 100 ? page.warning : page.accent
         onMoved: if (stream.audio) stream.audio.volume = value / 100
       }
     }

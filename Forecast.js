@@ -48,7 +48,7 @@ function parse(raw) {
     days.push({ date: d.time[i], low, high, chance: share(d.precipitation_probability_max?.[i]), code: code(d.weather_code?.[i]),
       uv: number(d.uv_index_max?.[i], 0, 30), sunrise: stamp(d.sunrise?.[i]), sunset: stamp(d.sunset?.[i]) });
   }
-  return { now, hours, days };
+  return { now, hours, days, offset: number(data.utc_offset_seconds, -50400, 50400) };
 }
 
 // One name per condition: the key is a string in the catalog too.
@@ -92,6 +92,21 @@ function outlook(hours) {
   let peak = 0;
   for (let i = at; i < hours.length && wet(hours[i]); i++) peak = Math.max(peak, hours[i].chance);
   return { state: snow ? "snow" : "rain", time: hours[at].time, chance: peak };
+}
+
+// An older report still knows the hours ahead. Drop the ones already over.
+function upcoming(report, nowMs) {
+  const hours = report?.hours || [];
+  if (report?.offset === null || report?.offset === undefined) return hours;
+  const local = nowMs + report.offset * 1000;
+  return hours.filter(h => Date.parse(h.time + ":00Z") + 3600000 > local);
+}
+
+// Rain or snow about to start, or nothing.
+function soon(hours, within) {
+  const next = outlook(hours);
+  if (next.state !== "rain" && next.state !== "snow") return null;
+  return hours.findIndex(h => h.time === next.time) <= within ? next : null;
 }
 
 function range(rows, low, high) {
