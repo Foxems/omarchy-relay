@@ -93,6 +93,22 @@ ShellRoot {
     }
     return null;
   }
+  function lever(item, label) {
+    if (item.visible && item.label === label && item.toggled) return item;
+    for (const child of item.children) {
+      const found = lever(child, label);
+      if (found) return found;
+    }
+    return null;
+  }
+  function chooser(item, key) {
+    if (item.objectName === "choice-" + key) return item;
+    for (const child of item.children) {
+      const found = chooser(child, key);
+      if (found) return found;
+    }
+    return null;
+  }
   function rateShown() {
     const rates = ["60", "120", "180"].filter(r => find(slotOf("omarchy.monitor").dashboard, r)?.selected);
     return rates.join();
@@ -222,8 +238,41 @@ ShellRoot {
         if (bar.uses("network") || bar.surface.findPanelWidget("omarchy.network") instanceof Slot)
           console.warn("toggle failed");
         bar.save("all", true);
+        slotOf("foxems.relay").open();
       }
-      if (app.step === 11) {
+      if (app.step === 11) slotOf("foxems.relay").dashboard.details = true;
+      if (app.step === 12) {
+        // Turning Relay off asks first, then closes the panel and goes.
+        const slot = slotOf("foxems.relay"), page = slot.dashboard, off = page.t("turnOff");
+        if (find(page, off)) console.warn("Turning off didn't ask");
+        lever(page, "Relay").toggled();
+        find(page, page.t("cancel")).click();
+        if (find(page, off)) console.warn("Cancel didn't stay on");
+        lever(page, "Relay").toggled();
+        find(page, off).click();
+        if (slot.quick) console.warn("Panel stayed open after turning off");
+        // Off takes a panel out of the bar and Home, with Settings still open.
+        slot.open();
+        page.details = true;
+        for (const key of ["elsewhen", "audio", "bluetooth"]) chooser(page, key).picked(2);
+      }
+      if (app.step === 13) {
+        const slot = slotOf("foxems.relay"), left = bar.debugBarGeometry().map(w => w.id);
+        if (["elsewhen", "audio", "bluetooth"].some(k => left.includes("omarchy." + k))) console.warn("Still in the bar:", left.join());
+        if (!left.includes("omarchy.weather") || !left.includes("omarchy.media")) console.warn("Others went too:", left.join());
+        if (bar.opens("bluetooth", slot) || bar.backendOf("audio", slot)) console.warn("Still on Home");
+        if (!slot.quick || chooser(slot.dashboard, "audio").current !== 2) console.warn("Settings closed on the way");
+        const kept = bar.barConfig.layout;
+        if (kept.centerEnd[0].cities.length !== 2 || !kept.right.some(e => e.id === "omarchy.audio")) console.warn("Stored layout changed");
+        chooser(slot.dashboard, "elsewhen").picked(0);
+        chooser(slot.dashboard, "audio").picked(1);
+      }
+      if (app.step === 14) {
+        const world = slotOf("omarchy.elsewhen");
+        if (world?.backend?.zones.length !== 2) console.warn("World clock didn't come back with its cities");
+        if (bar.debugBarGeometry().some(w => w.id === "omarchy.bluetooth")) console.warn("Bluetooth came back unasked");
+      }
+      if (app.step === 14) {
         console.log("final", JSON.stringify(bar.debugBarGeometry()));
         Qt.quit();
       }

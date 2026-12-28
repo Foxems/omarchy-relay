@@ -334,6 +334,7 @@ BarWidget {
       id: mark
       Mark {
         ink: button.foreground
+        lively: slot.opened
       }
     }
     text: slot.face

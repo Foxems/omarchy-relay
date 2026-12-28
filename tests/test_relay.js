@@ -5,7 +5,10 @@ const load = name => {
   return box;
 };
 const T = load("Traffic.js"), Q = load("Quota.js"), F = load("Forecast.js");
+const words = lang => Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, "../i18n", lang + ".json"))));
 const eq = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
+
+eq(words("cs").sort(), words("en").sort());
 
 // The kernel's table, without loopback, headers or nonsense.
 const table = (rx, tx) => `Inter-|   Receive    |  Transmit

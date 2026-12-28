@@ -17,6 +17,13 @@ Slider {
   implicitHeight: Style.space(24)
   leftPadding: 0
   rightPadding: leftPadding
+  // Follows a drag exactly, and glides when the value jumps on its own.
+  property real drawn: position
+  Behavior on drawn {
+    id: glide
+    enabled: !slider.pressed && Math.abs(glide.targetValue - slider.drawn) * slider.width > 4
+    NumberAnimation { duration: Style.duration(160); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
+  }
   background: Rectangle {
     x: slider.leftPadding
     y: (slider.height - height) / 2
@@ -24,20 +31,22 @@ Slider {
     height: Style.space(4)
     radius: Style.cornerRadius
     color: Qt.alpha(C.Color.popups.text, slider.hot ? .2 : .12)
+    Behavior on color { ColorAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
     Rectangle {
-      width: slider.position * parent.width
+      width: slider.drawn * parent.width
       height: parent.height
       radius: parent.radius
       color: slider.tone
     }
   }
   handle: Rectangle {
-    x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
+    x: slider.leftPadding + (slider.mirrored ? 1 - slider.drawn : slider.drawn) * (slider.availableWidth - width)
     y: (slider.height - height) / 2
     width: Style.space(slider.hot ? 9 : 7)
     height: Style.space(slider.hot ? 16 : 14)
     radius: Style.cornerRadius
     color: C.Color.popups.text
+    Behavior on width { NumberAnimation { duration: Style.duration(100); easing.type: Easing.OutCubic } }
     Behavior on height { NumberAnimation { duration: Style.duration(100); easing.type: Easing.OutCubic } }
   }
   property bool armed: false

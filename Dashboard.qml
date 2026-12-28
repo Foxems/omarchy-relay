@@ -48,6 +48,7 @@ FocusScope {
     }
     details = false;
     held = true;
+    settle.restart();
   }
   Timer {
     id: linger
@@ -61,11 +62,13 @@ FocusScope {
   onDetailsChanged: {
     scroll.contentY = 0;
     page.forceActiveFocus();
+    heading = details ? 1 : -1;
     if (live) turn.restart();
   }
   onKindChanged: {
     scroll.contentY = 0;
     page.forceActiveFocus();
+    heading = visiting ? 1 : -1;
     if (live && held) turn.restart();
   }
   function back() {
@@ -75,8 +78,13 @@ FocusScope {
   ParallelAnimation {
     id: turn
     NumberAnimation { target: scroll; property: "opacity"; from: 0; to: 1; duration: Style.duration(160); easing.type: Easing.OutCubic }
-    NumberAnimation { target: rise; property: "y"; from: Style.space(6); to: 0; duration: Style.duration(180); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
+    NumberAnimation { target: shift; property: "x"; from: page.heading * (page.LayoutMirroring.enabled ? -1 : 1) * Style.space(18); to: 0; duration: Style.duration(220); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
   }
+  // A page further in comes from the side it leads to, and back from the other.
+  property int heading: 1
+  readonly property bool turning: turn.running
+  // Opening, the page settles under the header while the card grows in.
+  NumberAnimation { id: settle; target: shift; property: "y"; from: -Style.space(8); to: 0; duration: Style.duration(240); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
 
   C.Translations {
     id: strings
@@ -142,11 +150,13 @@ FocusScope {
         Layout.preferredWidth: Style.space(24)
         glyph: true
         text: C.I18n.rightToLeft ? "󰁔" : "󰁍"
+        lean: C.I18n.rightToLeft ? 3 : -3
         tip: page.t("back")
         onClicked: page.back()
       }
       Mark {
         visible: page.kind === "relay" && !page.settings
+        lively: page.live
         Layout.preferredHeight: Style.space(18)
         Layout.preferredWidth: Style.space(18)
       }
@@ -171,12 +181,14 @@ FocusScope {
         glyph: true
         glyphSize: 16
         text: "󰒓"
+        twist: 60
         tip: page.t("relayMore")
         onClicked: page.details = true
       }
       Key {
         text: "󰅖"
         glyph: true
+        twist: 90
         tip: page.t("close")
         onClicked: page.host.close()
       }
@@ -190,7 +202,7 @@ FocusScope {
       clip: true
       boundsBehavior: Flickable.StopAtBounds
       interactive: contentHeight > height
-      transform: Translate { id: rise }
+      transform: Translate { id: shift }
       ScrollBar.vertical: ScrollBar {
         width: Style.space(4)
       }

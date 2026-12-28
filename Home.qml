@@ -10,9 +10,8 @@ import "Quota.js" as Quota
 import "Words.js" as Words
 
 // What you reach for many times a day. Everything opens its full panel.
-Column {
+Stack {
   id: home
-  required property var page
   readonly property var relay: page.relay
   readonly property var slot: page.host
   readonly property var sound: relay.backendOf("audio", slot)
@@ -20,7 +19,7 @@ Column {
   readonly property var air: relay.backendOf("weather", slot)
   readonly property var net: relay.backendOf("network", slot)
   readonly property var radio: relay.backendOf("bluetooth", slot)
-  readonly property var player: slot.media?.activePlayer || null
+  readonly property var player: relay.gone("media") ? null : slot.media?.activePlayer || null
   readonly property var night: relay.service("omarchy.nightlight")
   readonly property var quiet: relay.service("omarchy.notifications")
   readonly property var awake: relay.service("omarchy.idle")
@@ -65,6 +64,7 @@ Column {
         quiet: true
         glyphSize: 12
         text: C.I18n.rightToLeft ? "󰅁" : "󰅂"
+        lean: C.I18n.rightToLeft ? -2 : 2
         tip: home.t("openPanel").arg(tile.title)
         onClicked: home.show(tile.panel)
       }
@@ -165,7 +165,7 @@ Column {
       onFlipped: home.show("network")
     }
     Switch {
-      readonly property var adapter: home.radio?.adapter ?? Bluetooth.defaultAdapter
+      readonly property var adapter: relay.gone("bluetooth") ? null : home.radio?.adapter ?? Bluetooth.defaultAdapter
       readonly property var linked: home.radio?.connectedDevices ?? Bluetooth.devices.values.filter(d => d.connected)
       visible: !!adapter
       glyph: selected ? "󰂯" : "󰂲"
@@ -246,7 +246,7 @@ Column {
         Ink { width: parent.width; text: home.player?.trackTitle || ""; font.bold: true }
         Detail { text: home.player?.trackArtist || home.player?.identity || "" }
       }
-      Key { glyph: true; text: "󰒮"; tip: home.t("previous"); visible: !!home.player?.canGoPrevious; onClicked: home.player.previous() }
+      Key { glyph: true; text: "󰒮"; lean: -2; tip: home.t("previous"); visible: !!home.player?.canGoPrevious; onClicked: home.player.previous() }
       Key {
         Layout.preferredWidth: Style.space(38)
         Layout.preferredHeight: Style.space(38)
@@ -258,7 +258,7 @@ Column {
         enabled: !!home.player?.canTogglePlaying
         onClicked: home.player.togglePlaying()
       }
-      Key { glyph: true; text: "󰒭"; tip: home.t("next"); visible: !!home.player?.canGoNext; onClicked: home.player.next() }
+      Key { glyph: true; text: "󰒭"; lean: 2; tip: home.t("next"); visible: !!home.player?.canGoNext; onClicked: home.player.next() }
     }
   }
   Plate {

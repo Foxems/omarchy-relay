@@ -4,9 +4,8 @@ import Quickshell.Io
 import qs.Commons
 import Quickshell.Services.Pipewire
 
-Column {
+Stack {
   id: mixer
-  required property var page
   readonly property var api: page.api
   spacing: Style.space(10)
 
@@ -75,7 +74,7 @@ Column {
       readonly property bool muted: input ? api.inputMuted : api.outputMuted
       readonly property bool available: input ? api.hasInput : api.hasOutput
       readonly property real level: input ? api.inputVolume : api.outputVolume
-          property bool expanded: false
+      property bool expanded: false
       width: parent.width
       spacing: Style.space(4)
       RowLayout {
@@ -130,20 +129,25 @@ Column {
           width: parent.width * Math.min(1, mic.peak)
         }
       }
-      Repeater {
-        model: page.details || section.expanded || !section.current ? section.rows : []
-        Key {
-          required property var modelData
-          readonly property var device: api.nodeFor(modelData)
-          width: parent.width
-          enabled: !!device
-          leftAlign: true
-          selected: !!device && section.current?.id === device.id
-          iconText: !device ? "" : selected ? "󰄬" : section.input ? api.sourceGlyph(device) : api.sinkGlyph(device)
-          text: device ? api.nodeLabel(device) : ""
-          onClicked: {
-            section.input ? api.setDefaultSource(device) : api.setDefaultSink(device);
-            section.expanded = false;
+      Fold {
+        id: choices
+        open: section.rows.length > 0 && (page.details || section.expanded || !section.current)
+        spacing: Style.space(4)
+        Repeater {
+          model: choices.open ? section.rows : []
+          Key {
+            required property var modelData
+            readonly property var device: api.nodeFor(modelData)
+            width: parent.width
+            enabled: !!device
+            leftAlign: true
+            selected: !!device && section.current?.id === device.id
+            iconText: !device ? "" : selected ? "󰄬" : section.input ? api.sourceGlyph(device) : api.sinkGlyph(device)
+            text: device ? api.nodeLabel(device) : ""
+            onClicked: {
+              section.input ? api.setDefaultSource(device) : api.setDefaultSink(device);
+              section.expanded = false;
+            }
           }
         }
       }

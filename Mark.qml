@@ -1,10 +1,13 @@
 import QtQuick
+import qs.Commons
 import qs.Commons as C
 
 // Three channels, the same faders as the cover.
 Item {
   id: mark
   property color ink: C.Color.accent
+  // The faders move to another mix while Relay is open.
+  property bool lively: false
   width: 20
   height: 20
   Repeater {
@@ -23,7 +26,8 @@ Item {
         radius: mark.width * .07
         color: mark.ink
         anchors.horizontalCenter: parent.horizontalCenter
-        y: mark.height * parent.modelData - height / 2
+        y: mark.height * (mark.lively ? [.68, .3, .74][parent.index] : parent.modelData) - height / 2
+        Behavior on y { NumberAnimation { duration: Style.duration(260); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
       }
     }
   }

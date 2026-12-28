@@ -8,9 +8,8 @@ import qs.plugins.panels.elsewhen as Elsewhen
 import "Forecast.js" as Forecast
 import "Hours.js" as Hours
 
-Column {
+Stack {
   id: clock
-  required property var page
   readonly property var api: page.api
   readonly property var relay: page.relay
   readonly property int home: api.localOffsetMinutes

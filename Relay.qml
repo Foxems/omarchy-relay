@@ -22,8 +22,11 @@ Item {
   readonly property var standing: ["appIcons", "weatherTemp", "clockTime", "rainBar", "trackTitle", "agentLow"]
   function on(key) { return options[key] ?? standing.includes(key); }
   function uses(key) {
-    return options[key] !== false;
+    return options[key] !== false && !gone(key);
   }
+  // Switched off altogether: neither Relay's panel nor Omarchy's is drawn. The
+  // stored layout keeps its place, so it returns where it was.
+  function gone(key) { return options[key] === "hidden"; }
   function save(key, value) {
     shell.mutateShellConfig(function (c) {
       const next = Object.assign({}, c.bar.relay || {});
@@ -35,6 +38,7 @@ Item {
     });
   }
   function present(key) {
+    if (gone(key)) return false;
     const layout = barConfig.layout || {};
     return Object.keys(layout).some(k => Array.isArray(layout[k]) && layout[k].some(e => (e.id || e) === "omarchy." + key));
   }
@@ -42,6 +46,10 @@ Item {
     const config = JSON.parse(JSON.stringify(barConfig));
     if (!config.layout)
       return config;
+    const lost = keys.filter(gone).map(key => "omarchy." + key);
+    for (const section of Object.keys(config.layout))
+      if (Array.isArray(config.layout[section]))
+        config.layout[section] = config.layout[section].filter(e => !lost.includes(e.id || e));
     const right = config.layout.right || [];
     if (uses("media") && !present("media"))
       right.push({
@@ -81,11 +89,11 @@ Item {
     return panel instanceof Slot ? panel.backend : panel;
   }
   // Bluetooth works without an icon in the bar: Home then shows it in place.
-  function opens(key, near) { return key === "bluetooth" || !!panelOf(key, near); }
+  function opens(key, near) { return !gone(key) && (key === "bluetooth" || !!panelOf(key, near)); }
   function openPanel(key, near) {
     const panel = panelOf(key, near);
     if (panel) panel.open();
-    else if (key === "bluetooth") near?.visit(key);
+    else if (key === "bluetooth" && !gone(key)) near?.visit(key);
   }
   // One time format everywhere: the world clock's, or the language's own.
   readonly property var locale: Qt.locale(I18n.formatLocale)
@@ -101,9 +109,11 @@ Item {
   // so switching to another app never pauses the wrong stream.
   property var sleepyPlayer: null
   property double pauseAt: 0
+  property int pauseSpan: 0
   function sleepAfter(player, minutes) {
     sleepTimer.stop();
     sleepyPlayer = minutes ? player : null;
+    pauseSpan = minutes;
     pauseAt = minutes ? Date.now() + minutes * 60000 : 0;
     if (minutes) {
       sleepTimer.interval = minutes * 60000;
@@ -117,6 +127,14 @@ Item {
         host.sleepyPlayer.pause();
       host.sleepAfter(null, 0);
     }
+  }
+  // Turns the whole plugin off, which brings Omarchy's own bar back. That
+  // unloads Relay, so the command runs in its own session, and leaves a
+  // notification behind with the way back.
+  function turnOff() {
+    Quickshell.execDetached(["setsid", "--fork", "bash", "-c",
+      'sleep .2; if omarchy-plugin-disable foxems.relay; then omarchy-notification-send -g "$1" "$2" "$3" --action "$4" omarchy-plugin-enable foxems.relay; else omarchy-notification-send -u critical "$5"; fi',
+      "relay", "󰐥", t("offDone"), t("offBack"), t("turnOn"), t("offFailed")]);
   }
   property var previousLayout: null
   // A mode the screen can't show would hide the button that undoes it. The

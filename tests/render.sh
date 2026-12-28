@@ -54,5 +54,5 @@ cat "$work/one" "$work/two" | tee "$work/result"
 for panel in home settings bluetooth audio media network monitor agents tokens accounts connections layout devices manage weather location clock cities globe; do
   test -s "$SHOTS/$panel.png"
 done
-for part in home arrangement skies clocks; do grep -q "$part ok" "$work/result"; done
+for part in home music arrangement skies clocks; do grep -q "$part ok" "$work/result"; done
 ! grep -Eq 'WARN (qml|scene)|TypeError|ReferenceError|Error:|Failed to load configuration' "$work/result"

@@ -7,9 +7,8 @@ import qs.Ui
 import "Traffic.js" as Counters
 
 // Networks first. The numbers behind the connection wait on the second page.
-Column {
+Stack {
   id: net
-  required property var page
   readonly property var api: page.api
   readonly property var relay: page.relay
   readonly property bool privateNames: !!relay.options.hideName
@@ -166,9 +165,8 @@ Column {
     identity.clear();
     if (editing) (enterprise ? identity : password).forceActiveFocus();
   }
-  Column {
-    visible: net.editing && !net.privateNames && !page.details
-    width: parent.width
+  Fold {
+    open: net.editing && !net.privateNames && !page.details
     spacing: Style.space(8)
     Ink { width: parent.width; text: api.passwordSsid || ""; font.bold: true }
     Entry { id: identity; visible: net.enterprise; placeholderText: net.t("identity") }
@@ -394,9 +392,8 @@ Column {
       onClicked: net.sharing = !net.sharing
     }
   }
-  Column {
-    visible: net.reveal
-    width: parent.width
+  Fold {
+    open: net.reveal
     Repeater {
       model: ["ip", "gateway"]
       Line {

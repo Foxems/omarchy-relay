@@ -23,6 +23,7 @@ AbstractButton {
     color: pick.current ? Qt.alpha(C.Color.accent, .14) : pick.hot ? Qt.alpha(C.Color.popups.text, .07) : "transparent"
     border.width: pick.visualFocus ? 1 : 0
     border.color: C.Color.accent
+    Behavior on color { ColorAnimation { duration: Style.duration(100); easing.type: Easing.OutCubic } }
   }
   contentItem: RowLayout {
     spacing: Style.space(10)

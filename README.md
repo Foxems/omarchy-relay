@@ -19,7 +19,7 @@
 
 ## Install
 
-Relay **2.0.0** targets **Omarchy 4.6**. Start with the **built-in Omarchy bar**. Relay uses the installed bar to draw your existing layout and substitutes individual panels in memory. It cannot run alongside another replacement bar.
+Relay **2.1.0** targets **Omarchy 4.6**. Start with the **built-in Omarchy bar**. Relay uses the installed bar to draw your existing layout and substitutes individual panels in memory. It cannot run alongside another replacement bar.
 
 **Dependencies:** Omarchy's installed Quickshell panels and CLI helpers, PipeWire for audio, BlueZ for Bluetooth, NetworkManager and `ip` (iproute2) for network controls, and Hyprland for display settings. Music needs an MPRIS player. Only optional extra quotas require Python 3 and provider API keys. No separate daemon or installer runs.
 
@@ -41,7 +41,9 @@ Point at any slider and turn the wheel to change it. While a page is scrolling, 
 
 ## Settings
 
-Choose the gear in Home. Use the switch beside each panel to choose Relay or Omarchy’s own panel, or change all eight together. All eight default to Relay. Upgrading from 1.4 keeps your choices and turns on Weather and World clock. Switch either one off to keep Omarchy’s own.
+Choose the gear in Home. The switch at the top turns all of Relay off, bar included. It asks once, hands the bar back to Omarchy and leaves a notification with a **Turn on** button. Your settings are kept.
+
+Below it are the panels. For each one choose **Relay**, **Omarchy** for its own panel, or **Off** to remove it from the bar and from Home. Off leaves your stored layout alone, so the icon returns to the same place with its cities and units. A keyboard shortcut for a panel that is off does nothing. **All Relay** and **All Omarchy** change all eight together. All eight default to Relay. Upgrading from 1.4 keeps your choices and turns on Weather and World clock. Choose **Omarchy** to keep its own.
 
 <p align="center">
   <a href="assets/settings.webp"><img src="assets/settings.webp" width="55%" alt="Eight panel choices, and what the bar and the panels show"></a>
@@ -49,7 +51,7 @@ Choose the gear in Home. Use the switch beside each panel to choose Relay or Oma
 
 - **In the bar** chooses what the icons may say: the temperature, coming rain or snow, the playing track, an agent limit with 10% or less left, and a pinned city's time. **In the panels** controls mixer icons, Wi-Fi name privacy and extra quota checks. Settings live in `bar.relay` in `~/.config/omarchy/shell.json`.
 - Bluetooth, Audio, Network, Displays, Agents, Weather and World clock use their original positions. If an icon is **Off bar**, put it back with e.g. `omarchy bar put omarchy.audio --section right`.
-- Music uses the existing media slot or appears beside the sliders if there wasn't one. Without a configured media slot, switching off Relay Music removes the added icon.
+- Music uses the existing media slot or appears beside the sliders if there wasn't one. Without a configured media slot, choosing **Omarchy** for Music removes the added icon.
 - The two extra icons are temporary. To give Music a permanent position, place `omarchy.media` in your layout. Relay leaves other widgets and the dock in place.
 - Use the tabs at the top to change pages without leaving Relay. **Esc** returns to the first page, then closes the panel. **Tab** moves between controls, **Space** activates, **← / →** switches adjacent panels or adjusts a focused slider, and **Page Up / Down** scrolls. English and Czech are included.
 
@@ -68,9 +70,9 @@ Choose the gear in Home. Use the switch beside each panel to choose Relay or Oma
 
 <p align="center"><a href="assets/media.webp"><img width="52%" src="assets/media.webp" alt="Player selection, seek, volume, shuffle, repeat and sleep timer"></a></p>
 
-The active track’s artwork appears when the player provides it, otherwise a record with the player’s icon. Artwork addresses can be remote, so showing one may fetch it from the player’s service. Drag the timeline, skip ten seconds or mute just this player. The bar shows the title while a track plays; turn the wheel over it to change the player's volume. Shuffle, repeat and volume depend on the player. The source picker appears when there’s more than one player. Right-click the note to play or pause.
+The active track’s artwork appears when the player provides it, square for an album and wider for a video, otherwise a record with the player’s icon. Its colors softly light the card behind the title, unless the shell renders on the CPU. Artwork addresses can be remote, so showing one may fetch it from the player’s service. Drag the timeline, skip ten seconds or mute just this player. The bar shows the title while a track plays; turn the wheel over it to change the player's volume. Shuffle, repeat and volume depend on the player. The source picker appears when there’s more than one player. Right-click the note to play or pause.
 
-**Pause after** sets one timer across displays. The timer follows the player you chose even if you switch sources. Closing the panel keeps it running. Restarting the shell or disabling Relay clears it.
+**Pause after** sets one timer across displays. **Off** cancels it. The timer follows the player you chose even if you switch sources. Closing the panel keeps it running. Restarting the shell or disabling Relay clears it.
 
 ## Network and displays
 
@@ -149,14 +151,18 @@ The place is Omarchy’s own weather location. The bar icon keeps Omarchy’s re
 | Action | Command |
 | --- | --- |
 | Update | `omarchy plugin update foxems.relay`, then `omarchy restart shell` |
-| Restore the built-in bar | `omarchy plugin disable foxems.relay` |
+| Restore the built-in bar | The switch at the top of Settings, or `omarchy plugin disable foxems.relay` |
 | Re-enable | `omarchy plugin enable foxems.relay` |
 | Uninstall | `omarchy plugin remove foxems.relay` |
 
 Restart the shell after updating. A running shell can keep drawing the previous version. The per-panel preferences remain in `bar.relay`. A full bar replacement depends on Omarchy's installed QML interfaces. After an incompatible shell update, disable Relay to return to the stock bar.
 
+## Motion
+
+Pages slide in from the side they lead to, rows glide when something unfolds, and icons react a little when you point at or press them. Each movement answers something you did or something that changed, takes under 300 ms and then stops, so nothing animates while a panel rests. `omarchy toggle animations` switches all of it off.
+
 ## Development
 
-Run `omarchy plugin validate .` and `python3 -B -m unittest discover tests`. `node tests/test_geometry.js` checks the arrangement math `node tests/test_time.js` the forecast parser and time planner, and `node tests/test_relay.js` traffic history, agent limits and coming rain. Run `bash tests/render.sh` for nineteen offscreen sample views, a run through Home, a run through arranging displays, and one through shifting clocks and editing cities. The script prints the temporary output directory. `STATES=1` adds unfolded and pointed-at views. `bash tests/artwork.sh` regenerates the WebP images with ImageMagick and librsvg. `REVERT=1 bash tests/bar.sh` rejects a refresh rate through the real display backend. With Sway installed, `bash tests/bar.sh` uses a separate headless compositor to exercise icon clicks, verify management stays in Relay and test stock restoration. Set `LATE=1` to simulate a missing initial registry and verify that Relay requests exactly one rescan. The harness does not enable Relay on your desktop.
+Run `omarchy plugin validate .` and `python3 -B -m unittest discover tests`. `node tests/test_geometry.js` checks the arrangement math `node tests/test_time.js` the forecast parser and time planner, and `node tests/test_relay.js` traffic history, agent limits and coming rain. Run `bash tests/render.sh` for nineteen offscreen sample views, a run through Home, one through the sleep timer, a run through arranging displays, and one through shifting clocks and editing cities. The script prints the temporary output directory. `STATES=1` adds unfolded and pointed-at views. `bash tests/artwork.sh` regenerates the WebP images with ImageMagick and librsvg. `REVERT=1 bash tests/bar.sh` rejects a refresh rate through the real display backend. With Sway installed, `bash tests/bar.sh` uses a separate headless compositor to exercise icon clicks, verify management stays in Relay and test stock restoration. Set `LATE=1` to simulate a missing initial registry and verify that Relay requests exactly one rescan. The harness does not enable Relay on your desktop.
 
 <p align="center"><sub><a href="https://github.com/Foxems/omarchy-plugins">Omarchy Plugins by Foxems</a> · MIT · Built on Omarchy</sub></p>

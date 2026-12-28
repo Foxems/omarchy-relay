@@ -6,9 +6,8 @@ import qs.Commons as C
 import qs.Ui
 import "Forecast.js" as Forecast
 
-Column {
+Stack {
   id: weather
-  required property var page
   readonly property var api: page.api
   readonly property var relay: page.relay
   // A forecast for the last place never shows under the name of the next.
@@ -225,6 +224,8 @@ Column {
     columns: 3
     columnSpacing: Style.space(14)
     rowSpacing: Style.space(10)
+    opacity: visible ? 1 : 0
+    Behavior on opacity { NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic } }
     Fact {
       readonly property int from: Forecast.compass(weather.now?.direction)
       label: page.t("wind")
@@ -270,6 +271,7 @@ Column {
     Key {
       glyph: true
       text: "󰑐"
+      whirls: true
       tip: page.t("refresh")
       enabled: !api.loadingForecast
       onClicked: weather.update(true)

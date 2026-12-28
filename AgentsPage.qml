@@ -5,9 +5,8 @@ import qs.Commons
 import qs.Commons as C
 import qs.Ui
 
-Column {
+Stack {
   id: quota
-  required property var page
   readonly property var api: page.api
   readonly property var relay: page.relay
   function t(key) { return page.t(key); }
@@ -104,6 +103,7 @@ Column {
     }
     Key {
       iconText: "󰑐"
+      whirls: true
       text: check.running ? "…" : t("refresh")
       enabled: !check.running
       onClicked: {

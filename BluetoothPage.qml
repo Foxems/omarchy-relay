@@ -3,9 +3,8 @@ import QtQuick.Layouts
 import qs.Commons
 import qs.Ui
 
-Column {
+Stack {
   id: radioPane
-  required property var page
   readonly property var api: page.api
   readonly property var relay: page.relay
   function t(key) { return page.t(key); }
@@ -84,10 +83,9 @@ Column {
       onToggled: api.toggleBluetooth()
     }
   }
-  Column {
-    width: parent.width
+  Fold {
     spacing: s(6)
-    visible: scan.running
+    open: scan.running
     Section { title: t("nearby") }
     Detail {
       text: t("pairHint")

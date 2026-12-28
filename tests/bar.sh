@@ -17,6 +17,11 @@ cat > "$work/bin/omarchy-shell" <<'STUB'
 #!/bin/bash
 echo "$*" >>"$HOME/rescans"
 STUB
+# Both only write down how they were called.
+for name in plugin-disable notification-send; do
+  printf '#!/bin/bash\necho "%s $*" >>"$HOME/farewell"\n' "$name" > "$work/bin/omarchy-$name"
+  chmod +x "$work/bin/omarchy-$name"
+done
 for name in resolution scaling layout; do
   printf '#!/bin/bash\necho "%s $*" >>"$HOME/reverts"\n' "$name" > "$work/bin/omarchy-hyprland-monitor-$name"
 done
@@ -56,7 +61,7 @@ test -n "$WAYLAND_DISPLAY" || { cat "$work/log"; exit 1; }
 if [[ -n ${SHOTS:-} ]]; then
   (sleep 1.07; grim "$SHOTS/bar.png"; sleep 1.10; grim "$SHOTS/panel.png"; for i in {1..14}; do sleep .25; grim "$SHOTS/step-$i.png" || break; done) &
 fi
-timeout 10 qs -p "$work/config" --no-color >"$work/result" 2>&1 || { cat "$work/result"; exit 1; }
+timeout 15 qs -p "$work/config" --no-color >"$work/result" 2>&1 || { cat "$work/result"; exit 1; }
 cat "$work/result"
 grep -q "qml: final" "$work/result"
 [[ ${REVERT:-0} == 1 ]] || diff "$work/reverts" - <<'WANT'
@@ -64,6 +69,10 @@ resolution --monitor HEADLESS-1 1920x1080@60.00
 scaling --monitor HEADLESS-1 1.25
 layout HEADLESS-1=0x0 DP-9=1536x144
 WANT
+if [[ ${REVERT:-0} != 1 ]]; then
+  [[ $(head -1 "$work/farewell") == "plugin-disable foxems.relay" ]]
+  [[ $(tail -1 "$work/farewell") == notification-send*"--action "*" omarchy-plugin-enable foxems.relay" ]]
+fi
 if [[ ${LATE:-0} == 1 ]]; then
   [[ $(cat "$work/rescans") == "shell rescanPlugins" ]]
 else

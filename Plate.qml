@@ -15,6 +15,9 @@ AbstractButton {
   focusPolicy: Qt.StrongFocus
   Accessible.name: tip || text
   Keys.onReturnPressed: click()
+  // Gives a little when pressed. Its own buttons keep their own press.
+  scale: down ? .985 : 1
+  Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
   background: Rectangle {
     radius: Style.cornerRadius
     color: plate.selected ? Qt.alpha(C.Color.accent, plate.hot ? .24 : .16)

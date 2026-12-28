@@ -3,9 +3,8 @@ import QtQuick.Layouts
 import qs.Commons
 import qs.Ui
 
-Column {
+Stack {
   id: screens
-  required property var page
   readonly property var api: page.api
   readonly property var relay: page.relay
   readonly property var current: api.current

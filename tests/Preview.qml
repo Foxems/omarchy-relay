@@ -13,8 +13,9 @@ ShellRoot {
   property var icons: ["󰂯", "󰕾", "󰎆", "󰖩", "󰍹", "󱚣", "󰖕", "󰇧"]
   property var options: ({})
   function uses(k) {
-    return k !== "monitor";
+    return k !== "monitor" && !gone(k);
   }
+  function gone(k) { return k === "elsewhen" && shot === "settings"; }
   function present(k) {
     return true;
   }
@@ -220,6 +221,7 @@ ShellRoot {
   function states() {
     if (posed) return posed = false;
     const at = {cities: () => hands.mouseMove(named(page, "grip-Tokyo"), 120, 22), weather: () => press(page, strings.t("moreWeather")),
+      settings: () => labelled(page, "Relay").toggled(), media: () => sleepAfter(activePlayer, 30),
       network: () => hands.mouseMove(page, 200, 165)}[shot];
     if (!at) return false;
     at();
@@ -247,6 +249,22 @@ ShellRoot {
     enabled = false;
     stayAwake = true;
     console.log("home ok");
+  }
+  property double pauseAt: 0
+  property int pauseSpan: 0
+  property var sleepyPlayer: null
+  function sleepAfter(player, minutes) {
+    sleepyPlayer = minutes ? player : null;
+    pauseSpan = minutes;
+    pauseAt = minutes ? Date.now() + minutes * 60000 : 0;
+  }
+  function tunes() {
+    press(page, "30 min");
+    expect([pauseSpan, sleepyPlayer?.identity], [30, "mpv"], "Sleep timer");
+    if (!hasText(page, "mpv  ·  30 min")) throw Error("Missing time left");
+    press(page, strings.t("off"));
+    expect(pauseAt, 0, "Timer off");
+    console.log("music ok");
   }
   function skies() {
     if (!hasText(page, strings.t("outlook.rain").arg("21:00").arg("84"))) throw Error("Missing outlook");
@@ -633,6 +651,7 @@ ShellRoot {
             return;
           }
           if (mock.shot === "home") mock.check(mock.hub);
+          if (mock.shot === "media") mock.check(mock.tunes);
           if (mock.shot === "layout") mock.check(mock.arrangement);
           if (mock.idx === 7) {
             if (!mock.press(page, "12/12") || !mock.press(page, strings.t("exact")))

@@ -21,6 +21,21 @@ AbstractButton {
   readonly property color accent: C.Color.accent
   readonly property bool hot: hovered || visualFocus
   readonly property color tone: primary ? C.Color.popups.background : selected || hot ? accent : quiet ? Qt.alpha(ink, .6) : ink
+  // Small gestures a glyph makes under the pointer: degrees to turn, and
+  // pixels to lean toward where it leads.
+  property real twist: 0
+  property real lean: 0
+  // Goes round once when clicked, for reading something again.
+  property bool whirls: false
+  property real whirl: 0
+  onClicked: if (whirls) once.restart()
+  NumberAnimation { id: once; target: key; property: "whirl"; from: 0; to: 360; duration: Style.duration(280); easing.type: Easing.OutCubic; onFinished: key.whirl = 0 }
+  property bool settled: false
+  Component.onCompleted: settled = true
+  // One icon replacing another, like pause for play, arrives rather than blinks.
+  onSymbolChanged: if (settled) swap.restart()
+  property real arrival: 1
+  NumberAnimation { id: swap; target: key; property: "arrival"; from: 0; to: 1; duration: Style.duration(180); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
   property int glyphSize: symbol === "󰅖" ? 11 : 14
   readonly property int inset: Style.space(10)
   readonly property int lead: iconText ? Style.space(22) : 0
@@ -58,6 +73,14 @@ AbstractButton {
         height: parent.height
         paintedSize: Style.space(key.glyphSize)
         fontSize: Math.max(Style.font.iconLarge, Style.space(key.glyphSize + 4))
+        opacity: .2 + .8 * key.arrival
+        scale: .8 + .2 * key.arrival
+        rotation: (key.hot ? key.twist : 0) + key.whirl
+        transform: Translate {
+          x: key.hot ? key.lean : 0
+          Behavior on x { NumberAnimation { duration: Style.duration(160); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
+        }
+        Behavior on rotation { enabled: !once.running; NumberAnimation { duration: Style.duration(240); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
       }
       Ink {
         id: label
